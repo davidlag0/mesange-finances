@@ -1,0 +1,108 @@
+<form id="filter-form"
+      {% if oob_filter %}hx-swap-oob="true"{% endif %}
+      hx-get="/records"
+      hx-target="#records-container"
+      hx-trigger="change delay:200ms from:input[type='checkbox'], input delay:250ms from:input[name='q'], search from:input[name='q']"
+      hx-sync="this:replace">
+  <div class="filters">
+    <input type="search"
+           name="q"
+           value="{{ search_query }}"
+           placeholder="{{ _('Search description, merchant, tag...') }}"
+           aria-label="{{ _('Search records') }}"
+           class="search-input" />
+    <details class="dd{% if selected_years %} has-selection{% endif %}"
+             data-dd-key="years"
+             data-singular="{{ _('Year') }}"
+             data-plural="{{ _('Years') }}"
+             data-all-label="{{ _('All years') }}">
+      <summary>
+        <span class="dd-label"><span class="dd-title">{% if selected_years %}{{ _("Years") }}{% else %}{{ _("All years") }}{% endif %}</span></span>
+        <span class="badge" {% if not selected_years %}hidden{% endif %}>{{ selected_years|length }}</span>
+      </summary>
+      <div class="dd-menu">
+        {% if available_years %}
+          <div class="dd-toolbar">
+            <button type="button" class="dd-action" data-dd-select-all>{{ _("Select all") }}</button>
+            <button type="button" class="dd-action" data-dd-clear-one>{{ _("None") }}</button>
+          </div>
+          {% for y in available_years %}
+            <label class="dd-option">
+              <input type="checkbox"
+                     name="year"
+                     value="{{ y }}"
+                     {% if y in selected_years %}checked{% endif %} />
+              <span>{{ y }}</span>
+            </label>
+          {% endfor %}
+        {% else %}
+          <div class="dd-option">{{ _("No years available") }}</div>
+        {% endif %}
+      </div>
+    </details>
+    <details class="dd{% if selected_months %} has-selection{% endif %}"
+             data-dd-key="months"
+             data-singular="{{ _('Month') }}"
+             data-plural="{{ _('Months') }}"
+             data-all-label="{{ _('All months') }}">
+      <summary>
+        <span class="dd-label"><span class="dd-title">{% if selected_months %}{{ _("Months") }}{% else %}{{ _("All months") }}{% endif %}</span></span>
+        <span class="badge" {% if not selected_months %}hidden{% endif %}>{{ selected_months|length }}</span>
+      </summary>
+      <div class="dd-menu">
+        {% if available_months %}
+          <div class="dd-toolbar">
+            <button type="button" class="dd-action" data-dd-select-all>{{ _("Select all") }}</button>
+            <button type="button" class="dd-action" data-dd-clear-one>{{ _("None") }}</button>
+          </div>
+          {% for m in available_months %}
+            <label class="dd-option">
+              <input type="checkbox"
+                     name="month"
+                     value="{{ m }}"
+                     {% if m in selected_months %}checked{% endif %} />
+              <span>{{ "%02d"|format(m) }}</span>
+            </label>
+          {% endfor %}
+        {% else %}
+          <div class="dd-option">{{ _("No months available") }}</div>
+        {% endif %}
+      </div>
+    </details>
+    <details class="dd{% if selected_categories %} has-selection{% endif %}"
+             data-dd-key="categories"
+             data-singular="{{ _('Category') }}"
+             data-plural="{{ _('Categories') }}"
+             data-all-label="{{ _('All categories') }}">
+      <summary>
+        <span class="dd-label"><span class="dd-title">{% if selected_categories %}{{ _("Categories") }}{% else %}{{ _("All categories") }}{% endif %}</span></span>
+        <span class="badge" {% if not selected_categories %}hidden{% endif %}>{{ selected_categories|length }}</span>
+      </summary>
+      <div class="dd-menu">
+        {% if available_categories %}
+          <div class="dd-toolbar">
+            <button type="button" class="dd-action" data-dd-select-all>{{ _("Select all") }}</button>
+            <button type="button" class="dd-action" data-dd-clear-one>{{ _("None") }}</button>
+          </div>
+          {% for c in available_categories %}
+            <label class="dd-option">
+              <input type="checkbox"
+                     name="category"
+                     value="{{ c }}"
+                     {% if c in selected_categories %}checked{% endif %} />
+              <span>{{ c }}</span>
+            </label>
+          {% endfor %}
+        {% else %}
+          <div class="dd-option">{{ _("No categories available") }}</div>
+        {% endif %}
+      </div>
+    </details>
+    <button type="button"
+            id="clear-filters-btn"
+            class="secondary"
+            data-idle="{% if search_query or selected_years or selected_months or selected_categories %}false{% else %}true{% endif %}">
+      {{ _("Clear Filters") }}
+    </button>
+  </div>
+</form>

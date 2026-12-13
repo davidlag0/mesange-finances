@@ -1,0 +1,84 @@
+{% if oob_filter %}
+  {% include "partials/filter_form.html" %}
+{% endif %}
+{% if error %}
+  <p class="msg-err">{{ error }}</p>
+{% endif %}
+{% if not has_data %}
+  <p class="empty">
+    {% if user and user.is_admin %}
+      {{ _("No records loaded yet. Upload your Excel spreadsheet in the Admin section to get started.") }}
+    {% else %}
+      {{ _("No records loaded yet.") }}
+    {% endif %}
+  </p>
+{% else %}
+  <div class="summary">
+    <span class="count">
+      {% if total_count == 0 %}
+        {{ _("0 records") }}
+      {% elif total_pages == 1 %}
+        {{ ngettext('Showing %(count)s record', 'Showing %(count)s records', total_count, count=total_count|fmt_int) }}
+      {% else %}
+        {{ _('Showing %(start)s–%(end)s of %(total)s records', start=start_row|fmt_int, end=end_row|fmt_int, total=total_count|fmt_int) }}
+      {% endif %}
+    </span>
+    <span class="total num"><small>{{ _("Total") }}</small>{{ total|cad }}</span>
+  </div>
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th class="nowrap">{{ _("Date") }}</th>
+          <th>{{ _("Category") }}</th>
+          <th>{{ _("Description") }}</th>
+          <th class="num">{{ _("Amount") }}</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for r in rows %}
+          <tr>
+            <td class="date nowrap">{{ r.date }}</td>
+            <td class="cat">{{ r.categorie }}</td>
+            <td>{{ r.description }}</td>
+            <td class="num amt{% if r.amount > 0 %} pos{% endif %}">{{ r.amount|cad }}</td>
+          </tr>
+        {% else %}
+          <tr>
+            <td colspan="4" class="empty">{{ _("No matching records for the selected filters.") }}</td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% if total_pages > 1 %}
+    <nav class="pagination" aria-label="{{ _('Pagination') }}">
+      <button type="button"
+              class="page-btn"
+              {% if page <= 1 %}disabled{% else %} hx-get="/records?page={{ page - 1 }}" hx-include="#filter-form" hx-target="#records-container" hx-swap="innerHTML show:#records-container:top"{% endif %}>
+        {{ _("Previous") }}
+      </button>
+      <div class="page-numbers">
+        {% for item in page_items %}
+          {% if item is none %}
+            <span class="page-ellipsis" aria-hidden="true">…</span>
+          {% elif item == page %}
+            <span class="page-btn is-current" aria-current="page">{{ item }}</span>
+          {% else %}
+            <button type="button"
+                    class="page-btn"
+                    hx-get="/records?page={{ item }}"
+                    hx-include="#filter-form"
+                    hx-target="#records-container"
+                    hx-swap="innerHTML show:#records-container:top">{{ item }}</button>
+          {% endif %}
+        {% endfor %}
+      </div>
+      <button type="button"
+              class="page-btn"
+              {% if page >= total_pages %}disabled{% else %} hx-get="/records?page={{ page + 1 }}" hx-include="#filter-form" hx-target="#records-container" hx-swap="innerHTML show:#records-container:top"{% endif %}>
+        {{ _("Next") }}
+      </button>
+    </nav>
+  {% endif %}
+{% endif %}

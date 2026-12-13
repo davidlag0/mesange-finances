@@ -1,0 +1,63 @@
+{% extends "base.html" %}
+{% block content %}
+  <h2 class="section-title">{{ _("Profile") }}</h2>
+  <dl class="kv-list">
+    <div class="kv-row">
+      <dt>{{ _("Name") }}</dt>
+      <dd>
+        {{ user.display_name }}
+      </dd>
+    </div>
+    {% if user.email %}
+      <div class="kv-row">
+        <dt>{{ _("Email") }}</dt>
+        <dd>
+          {{ user.email }}
+        </dd>
+      </div>
+    {% endif %}
+    <div class="kv-row">
+      <dt>{{ _("Role") }}</dt>
+      <dd>{% if user.is_admin %}{{ _("Administrator") }}{% else %}{{ _("Standard user") }}{% endif %}</dd>
+    </div>
+    <div class="kv-row">
+      <dt>{{ _("Groups") }}</dt>
+      <dd>
+        {{ user.groups|join(", ") if user.groups else _('None') }}
+      </dd>
+    </div>
+  </dl>
+  <h2 class="section-title">{{ _("Language") }}</h2>
+  <p class="section-note">
+    {{ _('Active language: %(locale)s', locale=_('French (Canada)') if active_locale == 'fr_CA' else _('English (Canada)')) }}
+  </p>
+  <form action="{{ url_for('update_profile_preferences').path }}"
+        method="post"
+        class="pref-form">
+    <div class="radio-group">
+      <label class="radio-option">
+        <input type="radio"
+               name="locale_pref"
+               value="auto"
+               {% if locale_pref == 'auto' %}checked{% endif %} />
+        <span>{{ _("Follow browser setting") }}</span>
+      </label>
+      <label class="radio-option">
+        <input type="radio"
+               name="locale_pref"
+               value="en_CA"
+               {% if locale_pref == 'en_CA' %}checked{% endif %} />
+        <span>English (Canada)</span>
+      </label>
+      <label class="radio-option">
+        <input type="radio"
+               name="locale_pref"
+               value="fr_CA"
+               {% if locale_pref == 'fr_CA' %}checked{% endif %} />
+        <span>Français (Canada)</span>
+      </label>
+    </div>
+    <button type="submit">{{ _("Save preferences") }}</button>
+  </form>
+  {% if message %}<p class="msg-ok">{{ message }}</p>{% endif %}
+{% endblock %}

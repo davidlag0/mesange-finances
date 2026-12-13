@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% block content %}
+  <h2 class="section-title">{{ _("Administration") }}</h2>
+  <p class="section-note">{{ _("Upload a new spreadsheet to refresh the ledger dataset.") }}</p>
+  <form action="{{ url_for('upload_xlsx').path }}"
+        method="post"
+        enctype="multipart/form-data"
+        class="upload-bar">
+    <label class="field-label">
+      {{ _("Spreadsheet (.xlsm / .xlsx)") }}
+      <input type="file" name="file" accept=".xlsx,.xlsm,.xlsb,.xls,.ods" required />
+    </label>
+    <label class="field-label">
+      {{ _("Sheet name (optional)") }}
+      <input type="text"
+             name="sheet_name"
+             placeholder="{{ _('Default: Données') }}" />
+    </label>
+    <button type="submit">{{ _("Upload & Update") }}</button>
+  </form>
+  {% if message %}<p class="msg-ok">{{ message }}</p>{% endif %}
+  {% if error %}<p class="msg-err">{{ error }}</p>{% endif %}
+{% endblock %}

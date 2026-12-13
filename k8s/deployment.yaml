@@ -1,0 +1,41 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: mesange-finances
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: mesange-finances
+  template:
+    metadata:
+      labels:
+        app: mesange-finances
+    spec:
+      containers:
+        - name: mesange-finances
+          image: ghcr.io/davidlaganiere/mesange-finances:v0.1.0
+          ports:
+            - containerPort: 8000
+          env:
+            - name: OIDC_JWKS_URL
+              value: http://dex.dex.svc.cluster.local:5556/keys
+            - name: OIDC_ISSUER
+              value: https://dex.k8s.home.arpa
+            - name: OIDC_AUDIENCE
+              value: mesange
+          readinessProbe:
+            httpGet:
+              path: /healthz
+              port: 8000
+          livenessProbe:
+            httpGet:
+              path: /healthz
+              port: 8000
+          volumeMounts:
+            - name: data
+              mountPath: /data
+      volumes:
+        - name: data
+          persistentVolumeClaim:
+            claimName: mesange-finances-data

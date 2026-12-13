@@ -1,0 +1,8 @@
+{% extends "base.html" %}
+{% block content %}
+  {% if error %}<p class="msg-err">{{ error }}</p>{% endif %}
+  {% include "partials/filter_form.html" %}
+  <section id="records-container" aria-live="polite">
+    {% include "partials/records_table.html" %}
+  </section>
+{% endblock %}

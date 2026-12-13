@@ -1,0 +1,43 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.Python
+build/
+dist/
+
+# Environments & tool caches
+.venv/
+.pytest_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+
+# Local data, spreadsheets & databases (never commit financial data)
+local-data/
+*.parquet
+*.db
+*.db-wal
+*.db-shm
+*.sqlite
+*.sqlite3
+*.xlsx
+*.xls
+
+# Secrets / local env overrides
+.env
+.env.*
+!.env.example
+
+# i18n generated artifacts (.po stays tracked; .mo is compiled in Dockerfile)
+messages.pot
+*.mo
+
+# Editor & OS
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+*.swp
+*~

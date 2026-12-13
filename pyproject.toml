@@ -1,0 +1,89 @@
+[project]
+name = "mesange-finances"
+version = "0.1.0"
+description = "Mésange Finances web app"
+requires-python = ">=3.14"
+dependencies = [
+    "fastapi>=0.168.0",
+    "uvicorn[standard]>=0.56.0",
+    "jinja2>=3.1.6",
+    "python-multipart>=0.0.34",
+    "python-calamine>=0.10.0",
+    "duckdb>=2.0.1",
+    "pyarrow>=26.0.1",
+    "babel>=2.19.0",
+    "pyjwt[crypto]>=2.15.1",
+]
+
+[dependency-groups]
+dev = [
+    "pytest>=9.2.0",
+    "ruff>=0.17.7",
+    "poethepoet>=0.49.0",
+    "basedpyright>=1.40.2",
+    "djlint>=1.54.8",
+    "pytest-playwright>=0.10.0",
+    "httpx2>=2.18.1",
+    "pyarrow-stubs>=20.0.0.20260819",
+    "pytest-cov>=7.1.0",
+    "pytest-base-url>=2.1.0",
+]
+
+[tool.poe.tasks]
+dev = { cmd = "uvicorn app.main:app --reload", env = { DATA_DIR = "local-data", AUTH_MODE = "dev" }, help = "Run FastAPI locally as admin with auto-reload" }
+dev-user = { cmd = "uvicorn app.main:app --reload", env = { DATA_DIR = "local-data", AUTH_MODE = "dev", DEV_USER_GROUPS = "mesange-users" }, help = "Run FastAPI locally as standard user" }
+fmt = { shell = "ruff format . && ruff check --fix . && djlint app/templates --reformat", help = "Format Python and Jinja/HTML templates" }
+lint = { shell = "ruff check . && ruff format --check . && djlint app/templates --lint && djlint app/templates --check", help = "Lint and check formatting of Python and Jinja/HTML templates" }
+typecheck = { cmd = "basedpyright", help = "Run static type checking" }
+test = { cmd = "pytest --ignore=tests/e2e", help = "Run fast unit and API tests" }
+test-e2e = { cmd = "pytest tests/e2e", help = "Run Playwright browser tests (HTMX + JS)" }
+check = { sequence = ["lint", "typecheck", "test"], help = "Run all linters, type checks, and fast tests" }
+check-all = { sequence = ["lint", "typecheck", "test", "test-e2e"], help = "Run all linters, type checks, and all tests (including e2e)" }
+i18n-compile = { cmd = "pybabel compile -d app/translations", help = "Compile .po files into binary .mo catalogs" }
+i18n-update = { shell = "pybabel extract -F babel.cfg -o messages.pot . && pybabel update -i messages.pot -d app/translations && rm -f messages.pot && pybabel compile -d app/translations", help = "Extract strings, update .po catalogs, and compile .mo" }
+build = { cmd = "podman build -t mesange-finances:dev .", help = "Build the dev container image" }
+run = { shell = 'mkdir -p local-data && podman run --rm -it --name mesange-finances -p 8000:8000 -v "$(pwd)/local-data:/data:Z" -e DATA_DIR=/data -e AUTH_MODE=dev mesange-finances:dev', help = "Run dev container as admin" }
+run-user = { shell = 'mkdir -p local-data && podman run --rm -it --name mesange-finances -p 8000:8000 -v "$(pwd)/local-data:/data:Z" -e DATA_DIR=/data -e AUTH_MODE=dev -e DEV_USER_GROUPS=mesange-users mesange-finances:dev', help = "Run dev container as standard user" }
+cov = { cmd = "pytest --ignore=tests/e2e --cov --cov-report=term-missing", help = "Run fast tests with coverage" }
+cov-all = { cmd = "pytest --cov --cov-report=term-missing --cov-report=html", help = "Run all tests (fast + E2E) with combined coverage and HTML report" }
+
+[tool.ruff]
+target-version = "py314"
+line-length = 88
+
+[tool.ruff.lint]
+extend-select = ["S"]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**/*.py" = ["S101", "S603"]
+
+[tool.basedpyright]
+pythonVersion = "3.14"
+typeCheckingMode = "recommended"
+include = ["app", "tests"]
+exclude = ["**/.venv", "**/__pycache__"]
+
+[tool.djlint]
+profile = "jinja"
+indent = 2
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+
+[tool.coverage.run]
+source = ["app"]
+branch = true
+parallel = true
+patch = ["subprocess"]
+sigterm = true
+
+[tool.coverage.report]
+show_missing = true
+skip_covered = false
+
+[build-system]
+requires = ["hatchling>=1.33.0"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["app"]
