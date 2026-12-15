@@ -96,10 +96,6 @@ msgstr "Administrateur"
 msgid "Standard user"
 msgstr "Utilisateur standard"
 
-#: app/templates/profile.html:20
-msgid "Groups"
-msgstr "Groupes"
-
 #: app/templates/partials/filter_form.html:24
 #: app/templates/partials/filter_form.html:50
 #: app/templates/partials/filter_form.html:76 app/templates/profile.html:21
