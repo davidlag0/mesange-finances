@@ -81,7 +81,6 @@
         filter: invert(1) hue-rotate(180deg);
       }
     }
-    .tagline { color: var(--muted); font-size: 0.875rem; }
     .masthead-nav {
       display: flex; align-items: baseline; gap: 1.25rem; flex-wrap: wrap;
     }
@@ -365,7 +364,6 @@
             <a href="{{ url_for('admin_page').path }}"
                class="nav-link{% if active_nav == 'admin' %} is-active{% endif %}">{{ _("Admin") }}</a>
           {% endif %}
-          <span class="tagline">{{ _("Personal ledger") }}</span>
         </nav>
       </header>
       {% block content %}{% endblock %}

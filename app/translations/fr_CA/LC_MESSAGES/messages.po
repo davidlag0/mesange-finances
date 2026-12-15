@@ -76,10 +76,6 @@ msgstr "Profil"
 msgid "Admin"
 msgstr "Admin"
 
-#: app/templates/base.html:360
-msgid "Personal ledger"
-msgstr "Grand livre personnel"
-
 #: app/templates/profile.html:6
 msgid "Name"
 msgstr "Nom"
