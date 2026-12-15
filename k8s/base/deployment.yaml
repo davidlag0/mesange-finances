@@ -16,7 +16,7 @@ spec:
     spec:
       containers:
         - name: mesange-finances
-          image: ghcr.io/davidlag0/mesange-finances:0.1.1
+          image: ghcr.io/davidlag0/mesange-finances:0.1.2
           ports:
             - containerPort: 8000
           env:
