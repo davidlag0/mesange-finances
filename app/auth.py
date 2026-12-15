@@ -50,23 +50,23 @@ def _extract_id_token(request: Request) -> str | None:
 
 def _decode_oidc_jwt(token: str) -> Mapping[str, object] | None:
     jwks_url = os.getenv("OIDC_JWKS_URL", "").strip()
+    if not jwks_url:
+        # Never accept unverified tokens: without a JWKS URL we can't
+        # check the signature, so treat the token as invalid.
+        return None
+
     issuer = os.getenv("OIDC_ISSUER", "").strip() or None
     audience = os.getenv("OIDC_AUDIENCE", "").strip() or None
 
     try:
-        if jwks_url:
-            signing_key = _jwk_client(jwks_url).get_signing_key_from_jwt(token)
-            return jwt.decode(
-                token,
-                signing_key,
-                algorithms=["RS256", "ES256", "PS256"],
-                issuer=issuer,
-                audience=audience,
-                options={"verify_aud": bool(audience)},
-            )
+        signing_key = _jwk_client(jwks_url).get_signing_key_from_jwt(token)
         return jwt.decode(
             token,
-            options={"verify_signature": False, "verify_exp": True},
+            signing_key,
+            algorithms=["RS256", "ES256", "PS256"],
+            issuer=issuer,
+            audience=audience,
+            options={"verify_aud": bool(audience)},
         )
     except jwt.PyJWTError:
         return None
