@@ -19,8 +19,9 @@ jobs:
       - name: Determine image tags
         id: meta
         run: |
-          if [[ "${{ github.ref_type }}" == "tag" ]]; then
-            echo "tags=ghcr.io/${{ github.repository }}:${{ github.ref_name#v }}" >> "$GITHUB_OUTPUT"
+          if [[ "${{ github.ref }}" == refs/tags/* ]]; then
+            tag="${{ github.ref_name }}"
+            echo "tags=ghcr.io/${{ github.repository }}:${tag#v}" >> "$GITHUB_OUTPUT"
           else
             echo "tags=ghcr.io/${{ github.repository }}:dev" >> "$GITHUB_OUTPUT"
           fi
