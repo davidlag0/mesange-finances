@@ -20,12 +20,6 @@
       <dt>{{ _("Role") }}</dt>
       <dd>{% if user.is_admin %}{{ _("Administrator") }}{% else %}{{ _("Standard user") }}{% endif %}</dd>
     </div>
-    <div class="kv-row">
-      <dt>{{ _("Groups") }}</dt>
-      <dd>
-        {{ user.groups|join(", ") if user.groups else _('None') }}
-      </dd>
-    </div>
   </dl>
   <h2 class="section-title">{{ _("Language") }}</h2>
   <p class="section-note">
