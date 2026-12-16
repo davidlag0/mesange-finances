@@ -1,9 +1,5 @@
 <form id="filter-form"
-      {% if oob_filter %}hx-swap-oob="true"{% endif %}
-      hx-get="/records"
-      hx-target="#records-container"
-      hx-trigger="change delay:200ms from:input[type='checkbox'], input delay:250ms from:input[name='q'], search from:input[name='q']"
-      hx-sync="this:replace">
+      {% if oob_filter %}hx-swap-oob="true"{% endif %}{% if not charts_mode %} hx-get="/records" hx-target="#records-container" hx-trigger="change delay:200ms from:input[type='checkbox'], input delay:250ms from:input[name='q'], search from:input[name='q']" hx-sync="this:replace"{% endif %}>
   <div class="filters">
     <input type="search"
            name="q"

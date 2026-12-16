@@ -20,7 +20,12 @@ from app.db import get_locale_pref, set_locale_pref
 from app.i18n import current_locale, html_lang, ngettext, resolve_locale
 from app.i18n import gettext as _
 from app.ingest import write_records_parquet
-from app.query import QueryResult, empty_query_result, query_records
+from app.query import (
+    QueryResult,
+    empty_query_result,
+    query_chart_data,
+    query_records,
+)
 
 
 def format_cad(value: float | None) -> str:
@@ -121,6 +126,48 @@ def favicon() -> FileResponse:
     return FileResponse(FAVICON_PATH, media_type="image/x-icon")
 
 
+def _stored_filters(
+    request: Request,
+    year: list[str] | None,
+    month: list[str] | None,
+    category: list[str] | None,
+    q: str | None,
+) -> tuple[list[str] | None, list[str] | None, list[str] | None, str | None]:
+    if any([year, month, category, q]):
+        return year, month, category, q
+    stored = parse_qs(request.cookies.get(FILTER_COOKIE, ""))
+    return (
+        stored.get("year"),
+        stored.get("month"),
+        stored.get("category"),
+        (stored.get("q") or [None])[0],
+    )
+
+
+def _set_filters_cookie(
+    response: Response,
+    year: list[str] | None,
+    month: list[str] | None,
+    category: list[str] | None,
+    q: str | None,
+) -> None:
+    response.set_cookie(
+        FILTER_COOKIE,
+        urlencode(
+            {
+                "year": year or [],
+                "month": month or [],
+                "category": category or [],
+                "q": q or "",
+            },
+            doseq=True,
+        ),
+        max_age=FILTER_COOKIE_MAX_AGE,
+        httponly=True,
+        samesite="lax",
+    )
+
+
 @app.get("/", response_class=HTMLResponse)
 def index(
     request: Request,
@@ -131,12 +178,7 @@ def index(
     q: Annotated[str | None, Query()] = None,
     page: Annotated[int, Query(ge=1)] = 1,
 ) -> HTMLResponse:
-    if not any([year, month, category, q]):
-        stored = parse_qs(request.cookies.get(FILTER_COOKIE, ""))
-        year = stored.get("year")
-        month = stored.get("month")
-        category = stored.get("category")
-        q = (stored.get("q") or [None])[0]
+    year, month, category, q = _stored_filters(request, year, month, category, q)
     error: str | None = None
     try:
         data = query_records(
@@ -200,22 +242,61 @@ def records_partial(
             "error": error,
         },
     )
-    response.set_cookie(
-        FILTER_COOKIE,
-        urlencode(
-            {
-                "year": year or [],
-                "month": month or [],
-                "category": category or [],
-                "q": q or "",
-            },
-            doseq=True,
-        ),
-        max_age=FILTER_COOKIE_MAX_AGE,
-        httponly=True,
-        samesite="lax",
-    )
+    _set_filters_cookie(response, year, month, category, q)
     return response
+
+
+@app.get("/charts", response_class=HTMLResponse)
+def charts_page(
+    request: Request,
+    user: CurrentUser,
+    year: Annotated[list[str] | None, Query()] = None,
+    month: Annotated[list[str] | None, Query()] = None,
+    category: Annotated[list[str] | None, Query()] = None,
+    q: Annotated[str | None, Query()] = None,
+) -> HTMLResponse:
+    year, month, category, q = _stored_filters(request, year, month, category, q)
+    data = query_records(
+        RECORDS_PARQUET,
+        years=_parse_int_list(year),
+        months=_parse_int_list(month),
+        categories=_parse_str_list(category),
+        search=q,
+        default_current_month=False,
+        page=1,
+    )
+    return templates.TemplateResponse(
+        request=request,
+        name="charts.html",
+        context={
+            **data,
+            "user": user,
+            "active_nav": "charts",
+            "oob_filter": False,
+            "charts_mode": True,
+        },
+    )
+
+
+@app.get("/charts/data")
+def charts_data(
+    response: Response,
+    user: CurrentUser,
+    year: Annotated[list[str] | None, Query()] = None,
+    month: Annotated[list[str] | None, Query()] = None,
+    category: Annotated[list[str] | None, Query()] = None,
+    q: Annotated[str | None, Query()] = None,
+) -> dict[str, object]:
+    _ = user
+    data = query_chart_data(
+        RECORDS_PARQUET,
+        years=_parse_int_list(year),
+        months=_parse_int_list(month),
+        categories=_parse_str_list(category),
+        search=q,
+    )
+    _set_filters_cookie(response, year, month, category, q)
+    return data
 
 
 @app.get("/profile", response_class=HTMLResponse)
