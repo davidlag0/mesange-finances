@@ -186,6 +186,48 @@ def test_charts(monkeypatch: MonkeyPatch, tmp_path: Path) -> None:
     assert "Café" not in home.text  # excluded by category=Alimentation
 
 
+def test_hidden_categories(monkeypatch: MonkeyPatch, tmp_path: Path) -> None:
+    monkeypatch.setenv("AUTH_MODE", "dev")
+    monkeypatch.setenv("DEV_USER_GROUPS", "mesange-admins")
+    monkeypatch.setattr("app.main.DATA_DIR", tmp_path)
+    monkeypatch.setattr("app.main.APP_DB", tmp_path / "app.db")
+    monkeypatch.setattr("app.main.RECORDS_PARQUET", tmp_path / "records.parquet")
+
+    with duckdb.connect(":memory:") as con:
+        con.sql("""
+            SELECT * FROM (
+                VALUES
+                    (1::BIGINT, '2026-12-10', 2026::BIGINT, 12::BIGINT, 'Épicerie Metro', 'Metro', '', 42.5::DOUBLE, 0.0::DOUBLE, -42.5::DOUBLE, 'Metro', 'Débit', 'Alimentation', '', 'Courses', 'Chèque'),
+                    (2::BIGINT, '2025-11-05', 2025::BIGINT, 11::BIGINT, 'Café', 'Café', '', 8.0::DOUBLE, 0.0::DOUBLE, -8.0::DOUBLE, 'Café XYZ', 'Débit', 'Loisir', '', 'Pause', 'Chèque')
+            ) AS t(
+                id, date, year, month, description, nom_original, nom_personnalise,
+                depense, revenu, amount, magasin, type_paiement, categorie, statut,
+                etiquette, compte
+            )
+            """).write_parquet(str(tmp_path / "records.parquet"))
+
+    client = TestClient(app)
+
+    resp = client.post("/admin/hidden-categories", data={"hidden_categories": "Loisir"})
+    assert resp.status_code == 200
+    assert "Hidden categories saved." in resp.text
+    assert "Loisir" in resp.text  # still shown in admin so it can be unchecked
+
+    home = client.get("/", params={"year": "2025", "month": "11"})
+    assert home.status_code == 200
+    assert "Café" not in home.text
+    assert "Loisir" not in home.text
+
+    data = _ChartData.model_validate_json(client.get("/charts/data").text)
+    assert {c.name for c in data.categories} == {"Alimentation"}
+
+    # Unhiding restores the category and its transactions
+    unhide = client.post("/admin/hidden-categories")
+    assert unhide.status_code == 200
+    restored = _ChartData.model_validate_json(client.get("/charts/data").text)
+    assert {c.name for c in restored.categories} == {"Alimentation", "Loisir"}
+
+
 def test_bilans(monkeypatch: MonkeyPatch, tmp_path: Path) -> None:
     monkeypatch.setenv("AUTH_MODE", "dev")
     monkeypatch.setenv("DEV_USER_GROUPS", "mesange-users")
