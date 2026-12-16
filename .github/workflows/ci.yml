@@ -1,0 +1,47 @@
+name: CI
+
+on:
+  pull_request:
+    branches:
+      - main
+      - dev
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      # astral-sh/setup-uv publishes exact semver tags
+      - uses: astral-sh/setup-uv@v10.4.2
+        with:
+          enable-cache: true
+
+      - name: Install Python dependencies
+        run: uv sync --locked
+
+      - uses: pnpm/action-setup@v6
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "24"
+          cache: pnpm
+
+      - name: Install CSS tooling
+        run: pnpm install --frozen-lockfile
+
+      - name: Install Playwright Chromium
+        run: uv run playwright install --with-deps chromium
+
+      - name: Compile translations
+        run: uv run poe i18n-compile
+
+      - name: Run Python, template, and E2E checks
+        run: uv run poe check-all
+
+      - name: Run CSS lint and format checks
+        run: pnpm lint:css && pnpm format:check

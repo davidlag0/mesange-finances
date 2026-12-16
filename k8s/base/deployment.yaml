@@ -14,6 +14,9 @@ spec:
       labels:
         app: mesange-finances
     spec:
+      securityContext:
+        runAsNonRoot: true
+        fsGroup: 10001
       containers:
         - name: mesange-finances
           image: ghcr.io/davidlag0/mesange-finances:0.1.2
