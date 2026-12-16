@@ -4,7 +4,7 @@ from typing import TypedDict
 
 import duckdb
 
-DEFAULT_PAGE_SIZE = 100
+DEFAULT_PAGE_SIZE = 50
 
 
 def _build_where(
