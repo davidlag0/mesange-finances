@@ -29,6 +29,8 @@
              class="nav-link{% if active_nav == 'ledger' %} is-active{% endif %}">{{ _("Ledger") }}</a>
           <a href="{{ url_for('charts_page').path }}"
              class="nav-link{% if active_nav == 'charts' %} is-active{% endif %}">{{ _("Charts") }}</a>
+          <a href="{{ url_for('bilans_page').path }}"
+             class="nav-link{% if active_nav == 'bilans' %} is-active{% endif %}">{{ _("Balance Sheets") }}</a>
           <a href="{{ url_for('profile_page').path }}"
              class="nav-link{% if active_nav == 'profile' %} is-active{% endif %}">{{ _("Profile") }}</a>
           {% if user and user.is_admin %}

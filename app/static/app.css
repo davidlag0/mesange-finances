@@ -556,6 +556,10 @@
     color: var(--pos);
   }
 
+  td.amt.neg {
+    color: var(--err);
+  }
+
   .nowrap {
     white-space: nowrap;
   }
@@ -710,6 +714,127 @@
     padding-left: 0.9rem;
   }
 
+  /* Bilans */
+  .kpi-strip {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 1rem;
+    margin: 0.5rem 0 1.25rem;
+  }
+
+  .kpi-card {
+    background: var(--raise);
+    border: 1px solid var(--rule);
+    border-radius: 4px;
+    padding: 0.9rem 1rem;
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+  }
+
+  .kpi-label {
+    font-size: 0.8rem;
+    color: var(--muted);
+  }
+
+  .kpi-value {
+    font-family: var(--serif);
+    font-size: 1.75rem;
+    font-weight: 400;
+    line-height: 1.1;
+    font-variant-numeric: tabular-nums lining-nums;
+  }
+
+  .kpi-delta {
+    font-size: 0.8rem;
+    color: var(--muted);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .kpi-delta.is-pos {
+    color: var(--pos);
+  }
+
+  .kpi-delta.is-neg {
+    color: var(--err);
+  }
+
+  .chart-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    flex-wrap: wrap;
+    margin-bottom: 0.75rem;
+  }
+
+  .chart-header h3 {
+    margin: 0;
+  }
+
+  .seg-toggle {
+    display: inline-flex;
+    border: 1px solid var(--rule-strong);
+    border-radius: 3px;
+    overflow: hidden;
+  }
+
+  .seg-btn {
+    background: transparent;
+    color: var(--muted);
+    border: 0;
+    padding: 0.2rem 0.65rem;
+    font-size: 0.8rem;
+    font-weight: 500;
+  }
+
+  .seg-btn.is-active {
+    background: var(--ink);
+    color: var(--paper);
+  }
+
+  .chart-legend-tall {
+    width: 13rem;
+    max-height: 260px;
+  }
+
+  .bilan-controls {
+    display: flex;
+    gap: 0.75rem;
+    flex-wrap: wrap;
+    align-items: center;
+  }
+
+  .bilan-date-label {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    font-size: 0.8rem;
+    color: var(--muted);
+  }
+
+  .bilan-date-label select {
+    font: inherit;
+    color: var(--ink);
+    background: var(--paper);
+    border: 1px solid var(--rule-strong);
+    border-radius: 3px;
+    padding: 0.2rem 0.45rem;
+  }
+
+  .bilan-table {
+    table-layout: auto;
+  }
+
+  .bilan-table th.sortable {
+    cursor: pointer;
+    user-select: none;
+  }
+
+  .bilan-table th.sortable:hover {
+    color: var(--ink);
+  }
+
   @media (width <= 600px) {
     .page {
       padding: 1.25rem 1rem 3rem;
@@ -723,6 +848,15 @@
     .chart-legend {
       width: auto;
       max-height: 4.5rem;
+    }
+
+    .chart-legend-tall {
+      width: auto;
+      max-height: 6rem;
+    }
+
+    .kpi-strip {
+      grid-template-columns: 1fr;
     }
 
     .brand-logo {
@@ -825,6 +959,37 @@
       display: block;
       padding: 0;
       border: 0;
+    }
+
+    /* Keep Bilans performance table as a scrollable table on mobile */
+    .table-wrap:has(.bilan-table) {
+      overflow-x: auto;
+    }
+
+    .bilan-table {
+      display: table;
+    }
+
+    .bilan-table thead {
+      display: table-header-group;
+    }
+
+    .bilan-table tbody {
+      display: table-row-group;
+    }
+
+    .bilan-table tbody tr {
+      display: table-row;
+    }
+
+    .bilan-table tbody td {
+      display: table-cell;
+      padding: 0.65rem 0.75rem 0.65rem 0;
+      border-bottom: 1px solid var(--rule);
+    }
+
+    .bilan-table tbody td.num {
+      padding-right: 0;
     }
 
     tbody tr:hover td {

@@ -24,11 +24,13 @@ from app.db import (
 )
 from app.i18n import current_locale, html_lang, ngettext, resolve_locale
 from app.i18n import gettext as _
-from app.ingest import write_records_parquet
+from app.ingest import write_bilans_parquet, write_records_parquet
 from app.query import (
     QueryResult,
     empty_query_result,
     list_categories,
+    query_bilans_data,
+    query_bilans_filters,
     query_chart_data,
     query_records,
 )
@@ -73,6 +75,7 @@ FAVICON_PATH = STATIC_DIR / "favicon.ico"
 
 DATA_DIR = Path(os.getenv("DATA_DIR", "/data"))
 RECORDS_PARQUET = DATA_DIR / "records.parquet"
+BILANS_PARQUET = DATA_DIR / "bilans.parquet"
 APP_DB = DATA_DIR / "app.db"
 FILTER_COOKIE = "ledger_filters"
 FILTER_COOKIE_MAX_AGE = 60 * 60 * 24 * 30  # 30 days
@@ -309,6 +312,45 @@ def charts_data(
     return data
 
 
+@app.get("/bilans", response_class=HTMLResponse)
+def bilans_page(
+    request: Request,
+    user: CurrentUser,
+) -> HTMLResponse:
+    filters = query_bilans_filters(BILANS_PARQUET)
+    return templates.TemplateResponse(
+        request=request,
+        name="bilans.html",
+        context={
+            **filters,
+            "user": user,
+            "active_nav": "bilans",
+        },
+    )
+
+
+@app.get("/bilans/data")
+def bilans_data(
+    user: CurrentUser,
+    bilan_type: Annotated[list[str] | None, Query()] = None,
+    category: Annotated[list[str] | None, Query()] = None,
+    account: Annotated[list[str] | None, Query()] = None,
+    q: Annotated[str | None, Query()] = None,
+    from_date: Annotated[str | None, Query()] = None,
+    to_date: Annotated[str | None, Query()] = None,
+) -> dict[str, object]:
+    _ = user
+    return query_bilans_data(
+        BILANS_PARQUET,
+        bilan_types=_parse_str_list(bilan_type),
+        categories=_parse_str_list(category),
+        accounts=_parse_str_list(account),
+        search=q,
+        from_date=from_date,
+        to_date=to_date,
+    )
+
+
 @app.get("/profile", response_class=HTMLResponse)
 def profile_page(
     request: Request,
@@ -401,6 +443,16 @@ async def upload_xlsx(
             "Uploaded '%(filename)s' (%(count)s records indexed).",
             count,
         ) % {"filename": file.filename, "count": format_int(count)}
+        bilans_count = write_bilans_parquet(content, DATA_DIR)
+        if bilans_count is not None:
+            message = f"{message} " + (
+                ngettext(
+                    "%(count)s balance sheet entry indexed.",
+                    "%(count)s balance sheet entries indexed.",
+                    bilans_count,
+                )
+                % {"count": format_int(bilans_count)}
+            )
     except (ValueError, OSError, CalamineError, ArrowException, duckdb.Error) as exc:
         error = _("Upload failed: %(error)s") % {"error": exc}
 

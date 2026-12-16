@@ -32,6 +32,27 @@ class _ChartData(BaseModel):
     tags: list[_StrSeries]
 
 
+class _BilanSummary(BaseModel):
+    assets: float
+    liabilities: float
+    net_worth: float
+    net_worth_delta: float | None
+
+
+class _BilanAccountSeries(BaseModel):
+    label: str
+    values: list[float | None]
+    pct_values: list[float | None]
+
+
+class _BilanData(BaseModel):
+    dates: list[str]
+    from_date: str | None
+    to_date: str | None
+    summary: _BilanSummary | None
+    account_series: list[_BilanAccountSeries]
+
+
 def test_healthz() -> None:
     client = TestClient(app)
     resp = client.get("/healthz")
@@ -157,3 +178,66 @@ def test_charts(monkeypatch: MonkeyPatch, tmp_path: Path) -> None:
     assert "Épicerie Metro" in home.text
     assert "Salaire" not in home.text  # excluded by q=Metro and by category
     assert "Café" not in home.text  # excluded by category=Alimentation
+
+
+def test_bilans(monkeypatch: MonkeyPatch, tmp_path: Path) -> None:
+    monkeypatch.setenv("AUTH_MODE", "dev")
+    monkeypatch.setenv("DEV_USER_GROUPS", "mesange-users")
+    monkeypatch.setattr("app.main.DATA_DIR", tmp_path)
+    monkeypatch.setattr("app.main.APP_DB", tmp_path / "app.db")
+    monkeypatch.setattr("app.main.RECORDS_PARQUET", tmp_path / "records.parquet")
+    monkeypatch.setattr("app.main.BILANS_PARQUET", tmp_path / "bilans.parquet")
+
+    with duckdb.connect(":memory:") as con:
+        con.sql("""
+            SELECT * FROM (
+                VALUES
+                    (1::BIGINT, DATE '2026-10-04', 2026::INTEGER, 10::INTEGER, 'Actifs', 'Liquidités', 'Compte chèque BNC', 1000.0::DOUBLE, ''),
+                    (2::BIGINT, DATE '2026-10-04', 2026::INTEGER, 10::INTEGER, 'Actifs', 'Placements liquides', 'CELI', 10000.0::DOUBLE, ''),
+                    (3::BIGINT, DATE '2026-10-04', 2026::INTEGER, 10::INTEGER, 'Passifs', 'Court terme', 'Carte crédit', 500.0::DOUBLE, ''),
+                    (4::BIGINT, DATE '2026-12-02', 2026::INTEGER, 12::INTEGER, 'Actifs', 'Liquidités', 'Compte chèque BNC', 1500.0::DOUBLE, ''),
+                    (5::BIGINT, DATE '2026-12-02', 2026::INTEGER, 12::INTEGER, 'Actifs', 'Placements liquides', 'CELI', 12000.0::DOUBLE, 'Cotisation'),
+                    (6::BIGINT, DATE '2026-12-02', 2026::INTEGER, 12::INTEGER, 'Passifs', 'Court terme', 'Carte crédit', 200.0::DOUBLE, '')
+            ) AS t(id, date, year, month, type, categorie, compte, montant, notes)
+            """).write_parquet(str(tmp_path / "bilans.parquet"))
+
+    client = TestClient(app)
+
+    page = client.get("/bilans")
+    assert page.status_code == 200
+    assert "chart-accounts" in page.text
+    assert "CELI" in page.text
+
+    resp = client.get("/bilans/data")
+    assert resp.status_code == 200
+    payload = _BilanData.model_validate_json(resp.text)
+    assert payload.dates == ["2026-10-04", "2026-12-02"]
+    assert payload.summary is not None
+    assert payload.summary.assets == 13500.0
+    assert payload.summary.liabilities == 200.0
+    assert payload.summary.net_worth == 13300.0
+    assert payload.summary.net_worth_delta == 2800.0
+
+    # Account series includes both balance and % change
+    celi = next(s for s in payload.account_series if s.label == "CELI")
+    assert celi.values == [10000.0, 12000.0]
+    assert celi.pct_values == [0.0, 20.0]
+
+    # Filtering to specific accounts scopes charts and summary
+    filtered = _BilanData.model_validate_json(
+        client.get("/bilans/data", params={"account": "CELI"}).text
+    )
+    assert [s.label for s in filtered.account_series] == ["CELI"]
+    assert filtered.summary is not None
+    assert filtered.summary.assets == 12000.0
+    assert filtered.summary.liabilities == 0.0
+
+    # Inverted comparison dates are normalized so from_date <= to_date
+    inverted = _BilanData.model_validate_json(
+        client.get(
+            "/bilans/data",
+            params={"from_date": "2026-12-02", "to_date": "2026-10-04"},
+        ).text
+    )
+    assert inverted.from_date == "2026-10-04"
+    assert inverted.to_date == "2026-12-02"
