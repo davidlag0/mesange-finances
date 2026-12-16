@@ -1,0 +1,17 @@
+{
+  "name": "mesange-finances",
+  "version": "1.0.0",
+  "description": "Personal ledger web app built with FastAPI, DuckDB, Jinja2, and HTMX.",
+  "scripts": {
+    "lint:css": "stylelint \"app/static/*.css\"",
+    "format": "prettier --write \"app/static/*.css\"",
+    "format:check": "prettier --check \"app/static/*.css\""
+  },
+  "private": true,
+  "devDependencies": {
+    "prettier": "^3.10.3",
+    "stylelint": "^18.2.0",
+    "stylelint-config-standard": "^41.1.0"
+  },
+  "packageManager": "pnpm@12.29.0+sha512.deae9ae2928a517c74b622f46829a861265c024d8a26f0900d551a894f026951b8c3a8bfa09cccda152d354adae29fdea33667f67ad6b19c079450a5239a2871"
+}
