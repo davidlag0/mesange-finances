@@ -86,4 +86,10 @@ def test_htmx_search_and_language_switch(page: Page, live_server: str) -> None:
     expect(page.get_by_text("Préférences enregistrées.")).to_be_visible()
 
     page.get_by_role("link", name="Grand livre").click()
+    # Filters survive navigation until cleared with the link
+    expect(page.get_by_text("Salaire")).to_be_hidden()
+    expect(page.locator(".total")).to_contain_text("-42,50")
+
+    page.get_by_role("button", name="Effacer les filtres").click()
+    expect(page.get_by_text("Salaire")).to_be_visible()
     expect(page.locator(".total")).to_contain_text("1\u00a0457,50\u00a0$")

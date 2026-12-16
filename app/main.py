@@ -2,6 +2,7 @@ import os
 from collections.abc import Awaitable, Callable
 from pathlib import Path
 from typing import Annotated
+from urllib.parse import parse_qs, urlencode
 
 import duckdb
 from babel.numbers import format_currency, format_decimal
@@ -62,6 +63,8 @@ FAVICON_PATH = STATIC_DIR / "favicon.ico"
 DATA_DIR = Path(os.getenv("DATA_DIR", "/data"))
 RECORDS_PARQUET = DATA_DIR / "records.parquet"
 APP_DB = DATA_DIR / "app.db"
+FILTER_COOKIE = "ledger_filters"
+FILTER_COOKIE_MAX_AGE = 60 * 60 * 24 * 30  # 30 days
 
 
 @app.middleware("http")
@@ -128,6 +131,12 @@ def index(
     q: Annotated[str | None, Query()] = None,
     page: Annotated[int, Query(ge=1)] = 1,
 ) -> HTMLResponse:
+    if not any([year, month, category, q]):
+        stored = parse_qs(request.cookies.get(FILTER_COOKIE, ""))
+        year = stored.get("year")
+        month = stored.get("month")
+        category = stored.get("category")
+        q = (stored.get("q") or [None])[0]
     error: str | None = None
     try:
         data = query_records(
@@ -181,7 +190,7 @@ def records_partial(
         error = _("Query failed: %(error)s") % {"error": exc}
         data: QueryResult = empty_query_result(search=(q or "").strip())
 
-    return templates.TemplateResponse(
+    response = templates.TemplateResponse(
         request=request,
         name="partials/records_table.html",
         context={
@@ -191,6 +200,22 @@ def records_partial(
             "error": error,
         },
     )
+    response.set_cookie(
+        FILTER_COOKIE,
+        urlencode(
+            {
+                "year": year or [],
+                "month": month or [],
+                "category": category or [],
+                "q": q or "",
+            },
+            doseq=True,
+        ),
+        max_age=FILTER_COOKIE_MAX_AGE,
+        httponly=True,
+        samesite="lax",
+    )
+    return response
 
 
 @app.get("/profile", response_class=HTMLResponse)
