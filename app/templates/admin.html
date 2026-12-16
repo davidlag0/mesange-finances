@@ -18,6 +18,31 @@
     </label>
     <button type="submit">{{ _("Upload & Update") }}</button>
   </form>
-  {% if message %}<p class="msg-ok">{{ message }}</p>{% endif %}
-  {% if error %}<p class="msg-err">{{ error }}</p>{% endif %}
+  {% if message %}<p class="msg-ok" role="status">{{ message }}</p>{% endif %}
+  {% if error %}<p class="msg-err" role="alert">{{ error }}</p>{% endif %}
+  <h3 id="hidden-categories" class="section-title">{{ _("Hidden categories") }}</h3>
+  <p class="section-note">
+    {{ _("Transactions in hidden categories are excluded from the ledger, charts, totals, and filters.") }}
+  </p>
+  {% if hidden_message %}
+    <p class="msg-ok" role="status">{{ hidden_message }}</p>
+  {% endif %}
+  {% if all_categories %}
+    <form action="{{ url_for('update_hidden_categories').path }}" method="post">
+      <div class="radio-group">
+        {% for c in all_categories %}
+          <label class="dd-option">
+            <input type="checkbox"
+                   name="hidden_categories"
+                   value="{{ c }}"
+                   {% if c in hidden_categories %}checked{% endif %} />
+            <span>{{ c }}</span>
+          </label>
+        {% endfor %}
+      </div>
+      <button type="submit">{{ _("Save hidden categories") }}</button>
+    </form>
+  {% else %}
+    <p class="section-note">{{ _("No categories yet — upload a spreadsheet first.") }}</p>
+  {% endif %}
 {% endblock %}

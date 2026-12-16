@@ -7,6 +7,36 @@ import duckdb
 DEFAULT_PAGE_SIZE = 50
 
 
+def _load_tx(
+    con: duckdb.DuckDBPyConnection,
+    parquet_path: Path,
+    hidden: list[str] | None = None,
+) -> None:
+    if hidden:
+        placeholders = ", ".join(["?"] * len(hidden))
+        _ = con.execute(
+            f"CREATE TEMP TABLE tx AS SELECT * FROM read_parquet(?) "  # noqa: S608
+            f"WHERE categorie NOT IN ({placeholders})",
+            [str(parquet_path), *hidden],
+        )
+    else:
+        _ = con.execute(
+            "CREATE TEMP TABLE tx AS SELECT * FROM read_parquet(?)",
+            [str(parquet_path)],
+        )
+
+
+def list_categories(parquet_path: Path) -> list[str]:
+    if not parquet_path.exists():
+        return []
+    with duckdb.connect(":memory:") as con:
+        rows = con.execute(
+            "SELECT DISTINCT categorie FROM read_parquet(?) ORDER BY categorie ASC",
+            [str(parquet_path)],
+        ).fetchall()
+    return [r[0] for r in rows if isinstance(r[0], str)]
+
+
 def _build_where(
     years: list[int] | None = None,
     months: list[int] | None = None,
@@ -132,6 +162,7 @@ def query_records(
     default_current_month: bool = False,
     page: int = 1,
     page_size: int = DEFAULT_PAGE_SIZE,
+    hidden: list[str] | None = None,
 ) -> QueryResult:
     clean_search = search.strip() if search and search.strip() else ""
     safe_page_size = max(1, page_size)
@@ -143,9 +174,8 @@ def query_records(
     sel_months = sorted(set(months or []))
     sel_categories = sorted({c.strip() for c in (categories or []) if c and c.strip()})
 
-    p = str(parquet_path)
     with duckdb.connect(":memory:") as con:
-        _ = con.execute("CREATE TEMP TABLE tx AS SELECT * FROM read_parquet(?)", [p])
+        _load_tx(con, parquet_path, hidden)
 
         if default_current_month and not (
             sel_years or sel_months or sel_categories or clean_search
@@ -275,6 +305,7 @@ def query_chart_data(
     months: list[int] | None = None,
     categories: list[str] | None = None,
     search: str | None = None,
+    hidden: list[str] | None = None,
 ) -> dict[str, object]:
     empty: dict[str, object] = {
         "labels": [],
@@ -294,10 +325,7 @@ def query_chart_data(
     comparison = len(sel_years) >= 2
 
     with duckdb.connect(":memory:") as con:
-        _ = con.execute(
-            "CREATE TEMP TABLE tx AS SELECT * FROM read_parquet(?)",
-            [str(parquet_path)],
-        )
+        _load_tx(con, parquet_path, hidden)
         grouped = con.execute(
             f"""
             SELECT year, month, categorie, etiquette, magasin,

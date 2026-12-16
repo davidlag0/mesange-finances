@@ -15,14 +15,20 @@ from jinja2.ext import InternationalizationExtension
 from pyarrow import ArrowException
 from python_calamine import CalamineError
 
-from app.auth import AdminUser, CurrentUser, resolve_user_from_request
-from app.db import get_locale_pref, set_locale_pref
+from app.auth import AdminUser, CurrentUser, User, resolve_user_from_request
+from app.db import (
+    get_hidden_categories,
+    get_locale_pref,
+    set_hidden_categories,
+    set_locale_pref,
+)
 from app.i18n import current_locale, html_lang, ngettext, resolve_locale
 from app.i18n import gettext as _
 from app.ingest import write_records_parquet
 from app.query import (
     QueryResult,
     empty_query_result,
+    list_categories,
     query_chart_data,
     query_records,
 )
@@ -189,6 +195,7 @@ def index(
             search=q,
             default_current_month=True,
             page=page,
+            hidden=get_hidden_categories(APP_DB),
         )
     except (duckdb.Error, OSError) as exc:
         error = _("Query failed: %(error)s") % {"error": exc}
@@ -227,6 +234,7 @@ def records_partial(
             categories=_parse_str_list(category),
             search=q,
             page=page,
+            hidden=get_hidden_categories(APP_DB),
         )
     except (duckdb.Error, OSError) as exc:
         error = _("Query failed: %(error)s") % {"error": exc}
@@ -264,6 +272,7 @@ def charts_page(
         search=q,
         default_current_month=False,
         page=1,
+        hidden=get_hidden_categories(APP_DB),
     )
     return templates.TemplateResponse(
         request=request,
@@ -294,6 +303,7 @@ def charts_data(
         months=_parse_int_list(month),
         categories=_parse_str_list(category),
         search=q,
+        hidden=get_hidden_categories(APP_DB),
     )
     _set_filters_cookie(response, year, month, category, q)
     return data
@@ -328,20 +338,47 @@ def update_profile_preferences(
     return RedirectResponse(url="/profile?saved=1", status_code=303)
 
 
+def _admin_context(
+    user: User,
+    message: str | None,
+    error: str | None,
+    hidden_message: str | None = None,
+) -> dict[str, object]:
+    return {
+        "user": user,
+        "active_nav": "admin",
+        "message": message,
+        "error": error,
+        "hidden_message": hidden_message,
+        "all_categories": list_categories(RECORDS_PARQUET),
+        "hidden_categories": set(get_hidden_categories(APP_DB)),
+    }
+
+
 @app.get("/admin", response_class=HTMLResponse)
 def admin_page(
     request: Request,
     user: AdminUser,
+    hidden_saved: Annotated[bool, Query()] = False,
 ) -> HTMLResponse:
+    hidden_message = _("Hidden categories saved.") if hidden_saved else None
     return templates.TemplateResponse(
         request=request,
         name="admin.html",
-        context={
-            "user": user,
-            "active_nav": "admin",
-            "message": None,
-            "error": None,
-        },
+        context=_admin_context(user, None, None, hidden_message),
+    )
+
+
+@app.post("/admin/hidden-categories")
+def update_hidden_categories(
+    user: AdminUser,
+    hidden_categories: Annotated[list[str] | None, Form()] = None,
+) -> RedirectResponse:
+    _ = user
+    set_hidden_categories(APP_DB, hidden_categories or [])
+    return RedirectResponse(
+        url="/admin?hidden_saved=1#hidden-categories",
+        status_code=303,
     )
 
 
@@ -370,10 +407,5 @@ async def upload_xlsx(
     return templates.TemplateResponse(
         request=request,
         name="admin.html",
-        context={
-            "user": user,
-            "active_nav": "admin",
-            "message": message,
-            "error": error,
-        },
+        context=_admin_context(user, message, error),
     )

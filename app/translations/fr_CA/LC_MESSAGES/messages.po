@@ -3,7 +3,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: mesange-finances 0.1.0\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-12-16 00:40-0500\n"
+"POT-Creation-Date: 2026-12-16 09:51-0500\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language: fr_CA\n"
@@ -14,31 +14,34 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "Generated-By: Babel 2.19.0\n"
 
-#: app/main.py:170 app/main.py:208
+#: app/main.py:201 app/main.py:240
 #, python-format
 msgid "Query failed: %(error)s"
 msgstr "Échec de la requête : %(error)s"
 
-#: app/main.py:304
+#: app/main.py:327
 msgid "Preferences saved."
 msgstr "Préférences enregistrées."
 
-#: app/main.py:350
+#: app/main.py:376
+msgid "Hidden categories saved."
+msgstr "Catégories masquées enregistrées."
+
+#: app/main.py:395
 #, python-format
 msgid "Uploaded '%(filename)s' (%(count)s record indexed)."
 msgid_plural "Uploaded '%(filename)s' (%(count)s records indexed)."
 msgstr[0] "« %(filename)s » téléversé (%(count)s transaction indexée)."
 msgstr[1] "« %(filename)s » téléversé (%(count)s transactions indexées)."
 
-#: app/main.py:355
+#: app/main.py:400
 #, python-format
 msgid "Upload failed: %(error)s"
 msgstr "Échec du téléversement : %(error)s"
 
 #: app/templates/admin.html:3
-#, fuzzy
 msgid "Administration"
-msgstr "Pagination"
+msgstr "Administration"
 
 #: app/templates/admin.html:4
 msgid "Upload a new spreadsheet to refresh the ledger dataset."
@@ -59,6 +62,28 @@ msgstr "Par défaut : Données"
 #: app/templates/admin.html:19
 msgid "Upload & Update"
 msgstr "Téléverser et mettre à jour"
+
+#: app/templates/admin.html:23
+msgid "Hidden categories"
+msgstr "Catégories masquées"
+
+#: app/templates/admin.html:25
+msgid ""
+"Transactions in hidden categories are excluded from the ledger, charts, "
+"totals, and filters."
+msgstr ""
+"Les transactions des catégories masquées sont exclues du grand livre, des"
+" graphiques, des totaux et des filtres."
+
+#: app/templates/admin.html:40
+msgid "Save hidden categories"
+msgstr "Enregistrer les catégories masquées"
+
+#: app/templates/admin.html:43
+msgid "No categories yet — upload a spreadsheet first."
+msgstr ""
+"Aucune catégorie pour le moment — téléversez d'abord une feuille de "
+"calcul."
 
 #: app/templates/base.html:7
 msgid "Personal ledger and expense tracker."
@@ -88,41 +113,42 @@ msgstr "Admin"
 msgid "No records to chart yet."
 msgstr "Aucune donnée à afficher."
 
-#: app/templates/charts.html
-msgid "+%(n)s more"
-msgstr "+%(n)s autres"
-
 #: app/templates/charts.html:8
 msgid "Spend over time"
 msgstr "Dépenses dans le temps"
 
-#: app/templates/charts.html:12
+#: app/templates/charts.html:18
 msgid "Tags over time"
 msgstr "Étiquettes dans le temps"
 
-#: app/templates/charts.html:16
+#: app/templates/charts.html:28
 msgid "Income vs expenses"
 msgstr "Revenus et dépenses"
 
-#: app/templates/charts.html:20
+#: app/templates/charts.html:38
 msgid "Category breakdown"
 msgstr "Répartition par catégorie"
 
-#: app/templates/charts.html:24
+#: app/templates/charts.html:48
 msgid "Spending by merchant"
 msgstr "Dépenses par magasin"
 
-#: app/templates/charts.html:31 app/templates/partials/records_table.html:26
+#: app/templates/charts.html:57 app/templates/partials/records_table.html:26
 msgid "Total"
 msgstr "Total"
 
-#: app/templates/charts.html:32
+#: app/templates/charts.html:58
 msgid "Expenses"
 msgstr "Dépenses"
 
-#: app/templates/charts.html:33
+#: app/templates/charts.html:59
 msgid "Income"
 msgstr "Revenus"
+
+#: app/templates/charts.html:85
+#, python-format
+msgid "+%(n)s more"
+msgstr "+%(n)s autres"
 
 #: app/templates/profile.html:6
 msgid "Name"
@@ -169,93 +195,92 @@ msgstr "Suivre le navigateur"
 msgid "Save preferences"
 msgstr "Enregistrer les préférences"
 
-#: app/templates/partials/filter_form.html:11
+#: app/templates/partials/filter_form.html:7
 msgid "Search description, merchant, tag..."
 msgstr "Rechercher description, marchand, étiquette…"
 
-#: app/templates/partials/filter_form.html:12
+#: app/templates/partials/filter_form.html:8
 msgid "Search records"
 msgstr "Rechercher dans les transactions"
 
-#: app/templates/partials/filter_form.html:16
+#: app/templates/partials/filter_form.html:12
 msgid "Year"
 msgstr "Année"
 
-#: app/templates/partials/filter_form.html:17
-#: app/templates/partials/filter_form.html:20
+#: app/templates/partials/filter_form.html:13
+#: app/templates/partials/filter_form.html:16
 msgid "Years"
 msgstr "Années"
 
-#: app/templates/partials/filter_form.html:18
-#: app/templates/partials/filter_form.html:20
+#: app/templates/partials/filter_form.html:14
+#: app/templates/partials/filter_form.html:16
 msgid "All years"
 msgstr "Toutes les années"
 
-#: app/templates/partials/filter_form.html:26
-#: app/templates/partials/filter_form.html:55
-#: app/templates/partials/filter_form.html:84
+#: app/templates/partials/filter_form.html:22
+#: app/templates/partials/filter_form.html:51
+#: app/templates/partials/filter_form.html:80
 msgid "Select all"
 msgstr "Tout sélectionner"
 
-#: app/templates/partials/filter_form.html:27
-#: app/templates/partials/filter_form.html:56
-#: app/templates/partials/filter_form.html:85
+#: app/templates/partials/filter_form.html:23
+#: app/templates/partials/filter_form.html:52
+#: app/templates/partials/filter_form.html:81
 msgid "None"
 msgstr "Aucun"
 
-#: app/templates/partials/filter_form.html:39
+#: app/templates/partials/filter_form.html:35
 msgid "No years available"
 msgstr "Aucune année disponible"
 
-#: app/templates/partials/filter_form.html:45
+#: app/templates/partials/filter_form.html:41
 msgid "Month"
 msgstr "Mois"
 
-#: app/templates/partials/filter_form.html:46
-#: app/templates/partials/filter_form.html:49
+#: app/templates/partials/filter_form.html:42
+#: app/templates/partials/filter_form.html:45
 msgid "Months"
 msgstr "Mois"
 
-#: app/templates/partials/filter_form.html:47
-#: app/templates/partials/filter_form.html:49
+#: app/templates/partials/filter_form.html:43
+#: app/templates/partials/filter_form.html:45
 msgid "All months"
 msgstr "Tous les mois"
 
-#: app/templates/partials/filter_form.html:68
+#: app/templates/partials/filter_form.html:64
 msgid "No months available"
 msgstr "Aucun mois disponible"
 
-#: app/templates/partials/filter_form.html:74
+#: app/templates/partials/filter_form.html:70
 #: app/templates/partials/records_table.html:34
 msgid "Category"
 msgstr "Catégorie"
 
-#: app/templates/partials/filter_form.html:75
-#: app/templates/partials/filter_form.html:78
+#: app/templates/partials/filter_form.html:71
+#: app/templates/partials/filter_form.html:74
 msgid "Categories"
 msgstr "Catégories"
 
-#: app/templates/partials/filter_form.html:76
-#: app/templates/partials/filter_form.html:78
+#: app/templates/partials/filter_form.html:72
+#: app/templates/partials/filter_form.html:74
 msgid "All categories"
 msgstr "Toutes les catégories"
 
-#: app/templates/partials/filter_form.html:97
+#: app/templates/partials/filter_form.html:93
 msgid "No categories available"
 msgstr "Aucune catégorie disponible"
 
-#: app/templates/partials/filter_form.html:105
+#: app/templates/partials/filter_form.html:101
 msgid "Clear Filters"
 msgstr "Effacer les filtres"
 
 #: app/templates/partials/records_table.html:10
-#, fuzzy
 msgid ""
 "No records loaded yet. Upload your Excel spreadsheet in the Admin section"
 " to get started."
 msgstr ""
 "Aucune transaction chargée pour l'instant. Téléversez votre fichier Excel"
-" ci-dessus pour commencer."
+" dans la section Admin pour commencer."
 
 #: app/templates/partials/records_table.html:12
 msgid "No records loaded yet."
