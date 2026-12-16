@@ -13,7 +13,7 @@ After making any code, template, or style changes—and before concluding your t
 
 - Python & Jinja templates:
   ```sh
-  poe fmt
+  uv run poe fmt
   ```
   (Runs `ruff format .`, `ruff check --fix .`, and `djlint app/templates --reformat`.)
 - CSS (`app/static/*.css`):
@@ -27,11 +27,11 @@ Run the Python/template checks and tests:
 
 - Standard verification (lint, typecheck, fast tests):
   ```sh
-  poe check
+  uv run poe check
   ```
 - Full verification including Playwright E2E tests (required when changing UI, templates, HTMX/JS behavior, routing, auth, or anything affecting end-to-end flows):
   ```sh
-  poe check-all
+  uv run poe check-all
   ```
 
 If you touched or added CSS in `app/static/`, also run:
@@ -44,10 +44,10 @@ pnpm lint:css && pnpm format:check
 
 If you want to iterate on a single failing check before re-running the full suite:
 
-- Python & template lint/format check: `poe lint`
-- Static type checking (`basedpyright` on `app` and `tests`): `poe typecheck`
-- Fast unit & API tests: `poe test`
-- Browser E2E tests: `poe test-e2e`
+- Python & template lint/format check: `uv run poe lint`
+- Static type checking (`basedpyright` on `app` and `tests`): `uv run poe typecheck`
+- Fast unit & API tests: `uv run poe test`
+- Browser E2E tests: `uv run poe test-e2e`
 - CSS lint: `pnpm lint:css`
 - CSS format check: `pnpm format:check`
 
@@ -66,8 +66,8 @@ If you want to iterate on a single failing check before re-running the full suit
 3. **Templates & CSS**:
    - Keep `app/templates` passing `djlint --lint` and `djlint --check` (2-space indentation, `jinja` profile).
    - Keep `app/static/*.css` passing both `stylelint` and `prettier --check`.
-   - If you add or modify translatable strings, update/compile catalogs with `poe i18n-update` / `poe i18n-compile` as appropriate.
+   - If you add or modify translatable strings, update/compile catalogs with `uv run poe i18n-update` / `uv run poe i18n-compile` as appropriate.
 
 4. **Do Not Bypass Checks**:
    - Never report a task as complete while any linter, formatter check, `basedpyright` error/warning, or test fails.
-   - If an environment constraint prevents running Playwright E2E tests (`poe test-e2e` / `poe check-all`), state that explicitly rather than implying it passed.
+   - If an environment constraint prevents running Playwright E2E tests (`uv run poe test-e2e` / `uv run poe check-all`), state that explicitly rather than implying it passed.
