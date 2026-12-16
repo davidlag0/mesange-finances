@@ -4,4 +4,4 @@ resources:
   - ../../base
 images:
   - name: ghcr.io/davidlag0/mesange-finances
-    newTag: dev
+    newTag: dev-e994c5c
