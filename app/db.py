@@ -59,10 +59,10 @@ def set_locale_pref(db_path: Path, user_id: str, locale_pref: str) -> str:
 
 def get_hidden_categories(db_path: Path) -> list[str]:
     with _connect(db_path) as con:
-        rows = con.execute(
+        rows: list[tuple[object, ...]] = con.execute(
             "SELECT categorie FROM hidden_categories ORDER BY categorie ASC"
         ).fetchall()
-    return [r[0] for r in rows if isinstance(r[0], str)]
+    return [r[0] for r in rows if r and isinstance(r[0], str)]
 
 
 def set_hidden_categories(db_path: Path, categories: list[str]) -> None:

@@ -72,6 +72,12 @@ def test_admin_forbidden_for_standard_user(
     client = TestClient(app)
     assert client.get("/").status_code == 200
     assert client.get("/admin").status_code == 403
+    assert (
+        client.post(
+            "/admin/hidden-categories", data={"hidden_categories": "x"}
+        ).status_code
+        == 403
+    )
 
 
 def test_profile_language_switch(monkeypatch: MonkeyPatch, tmp_path: Path) -> None:
