@@ -431,6 +431,7 @@
   }
 
   .dd-option input[type="checkbox"] {
+    flex-shrink: 0;
     width: 1rem;
     height: 1rem;
     margin: 0;
