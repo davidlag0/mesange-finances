@@ -30,8 +30,8 @@
       <thead>
         <tr>
           <th class="nowrap">{{ _("Date") }}</th>
-          <th>{{ _("Category") }}</th>
           <th>{{ _("Description") }}</th>
+          <th>{{ _("Category") }}</th>
           <th class="num">{{ _("Amount") }}</th>
         </tr>
       </thead>
@@ -39,8 +39,8 @@
         {% for r in rows %}
           <tr>
             <td class="date nowrap">{{ r.date }}</td>
+            <td class="desc">{{ r.description }}</td>
             <td class="cat">{{ r.categorie }}</td>
-            <td>{{ r.description }}</td>
             <td class="num amt{% if r.amount > 0 %} pos{% endif %}">{{ r.amount|cad }}</td>
           </tr>
         {% else %}
