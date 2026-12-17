@@ -1,0 +1,549 @@
+{% extends "base.html" %}
+{% block content %}
+  <h2 class="section-title">{{ _("Balance Sheets") }}</h2>
+  {% if not has_data %}
+    <p class="empty">{{ _("No balance sheet data yet — upload a workbook with a 'Bilans' sheet in Admin.") }}</p>
+  {% else %}
+    <form class="filters" id="filter-form">
+      <input type="search"
+             name="q"
+             class="search-input"
+             placeholder="{{ _('Search accounts, categories, notes…') }}"
+             aria-label="{{ _('Search') }}" />
+      <details class="dd"
+               data-all-label="{{ _('All types') }}"
+               data-singular="{{ _('1 type') }}"
+               data-plural="{{ _('types') }}">
+        <summary>
+          <span class="dd-label">
+            <span class="dd-title">{{ _("All types") }}</span>
+            <span class="badge" hidden>0</span>
+          </span>
+        </summary>
+        <div class="dd-menu">
+          <div class="dd-toolbar">
+            <button type="button" class="dd-action" data-dd-select-all>{{ _("Select all") }}</button>
+            <button type="button" class="dd-action" data-dd-clear-one>{{ _("Clear") }}</button>
+          </div>
+          {% for t in available_types %}
+            <label class="dd-option">
+              <input type="checkbox" name="bilan_type" value="{{ t }}" />
+              <span>{{ t }}</span>
+            </label>
+          {% endfor %}
+        </div>
+      </details>
+      <details class="dd"
+               data-all-label="{{ _('All categories') }}"
+               data-singular="{{ _('1 category') }}"
+               data-plural="{{ _('categories') }}">
+        <summary>
+          <span class="dd-label">
+            <span class="dd-title">{{ _("All categories") }}</span>
+            <span class="badge" hidden>0</span>
+          </span>
+        </summary>
+        <div class="dd-menu">
+          <div class="dd-toolbar">
+            <button type="button" class="dd-action" data-dd-select-all>{{ _("Select all") }}</button>
+            <button type="button" class="dd-action" data-dd-clear-one>{{ _("Clear") }}</button>
+          </div>
+          {% for c in available_categories %}
+            <label class="dd-option">
+              <input type="checkbox" name="category" value="{{ c }}" />
+              <span>{{ c }}</span>
+            </label>
+          {% endfor %}
+        </div>
+      </details>
+      <details class="dd"
+               data-all-label="{{ _('All accounts') }}"
+               data-singular="{{ _('1 account') }}"
+               data-plural="{{ _('accounts') }}">
+        <summary>
+          <span class="dd-label">
+            <span class="dd-title">{{ _("All accounts") }}</span>
+            <span class="badge" hidden>0</span>
+          </span>
+        </summary>
+        <div class="dd-menu">
+          <div class="dd-toolbar">
+            <button type="button" class="dd-action" data-dd-select-all>{{ _("Select all") }}</button>
+            <button type="button" class="dd-action" data-dd-clear-one>{{ _("Clear") }}</button>
+          </div>
+          {% for a in available_accounts %}
+            <label class="dd-option">
+              <input type="checkbox" name="account" value="{{ a }}" />
+              <span>{{ a }}</span>
+            </label>
+          {% endfor %}
+        </div>
+      </details>
+      <button type="button"
+              id="clear-filters-btn"
+              class="secondary"
+              data-idle="true">{{ _("Clear") }}</button>
+    </form>
+    <p class="empty" id="bilans-empty" hidden>{{ _("No matching balance sheet entries.") }}</p>
+    <div id="bilans-content" hidden>
+      <div class="kpi-strip" id="kpi-strip">
+        <div class="kpi-card">
+          <span class="kpi-label">{{ _("Assets") }}</span>
+          <strong class="kpi-value" id="kpi-assets">—</strong>
+          <span class="kpi-delta" id="kpi-assets-delta"></span>
+        </div>
+        <div class="kpi-card">
+          <span class="kpi-label">{{ _("Liabilities") }}</span>
+          <strong class="kpi-value" id="kpi-liabilities">—</strong>
+          <span class="kpi-delta" id="kpi-liabilities-delta"></span>
+        </div>
+        <div class="kpi-card">
+          <span class="kpi-label">{{ _("Net worth") }}</span>
+          <strong class="kpi-value" id="kpi-net">—</strong>
+          <span class="kpi-delta" id="kpi-net-delta"></span>
+        </div>
+      </div>
+      <div class="chart-grid">
+        <section class="chart-card">
+          <div class="chart-header">
+            <h3>{{ _("Accounts over time") }}</h3>
+            <div class="seg-toggle" role="group" aria-label="{{ _('Chart unit') }}">
+              <button type="button" class="seg-btn is-active" data-unit="amount">$</button>
+              <button type="button" class="seg-btn" data-unit="pct">%</button>
+            </div>
+          </div>
+          <div class="chart-frame">
+            <div class="chart-box">
+              <canvas id="chart-accounts"></canvas>
+            </div>
+            <ul class="chart-legend chart-legend-tall" id="legend-accounts">
+            </ul>
+          </div>
+        </section>
+        <section class="chart-card">
+          <h3>{{ _("Net worth over time") }}</h3>
+          <div class="chart-frame">
+            <div class="chart-box">
+              <canvas id="chart-networth"></canvas>
+            </div>
+            <ul class="chart-legend" id="legend-networth">
+            </ul>
+          </div>
+        </section>
+        <section class="chart-card">
+          <h3>{{ _("Category breakdown over time") }}</h3>
+          <div class="chart-frame">
+            <div class="chart-box">
+              <canvas id="chart-cats-time"></canvas>
+            </div>
+            <ul class="chart-legend chart-legend-tall" id="legend-cats-time">
+            </ul>
+          </div>
+        </section>
+        <section class="chart-card">
+          <div class="chart-header">
+            <h3>{{ _("Account performance") }}</h3>
+            <div class="bilan-controls">
+              <label class="bilan-date-label">
+                <span>{{ _("From") }}</span>
+                <select id="bilan-from-date" name="from_date"></select>
+              </label>
+              <label class="bilan-date-label">
+                <span>{{ _("To") }}</span>
+                <select id="bilan-to-date" name="to_date"></select>
+              </label>
+            </div>
+          </div>
+          <div class="table-wrap">
+            <table class="bilan-table" id="bilan-compare-table">
+              <thead>
+                <tr>
+                  <th data-sort="account" class="sortable">{{ _("Account") }}</th>
+                  <th data-sort="category" class="sortable">{{ _("Category") }}</th>
+                  <th data-sort="start_amount" class="num sortable" id="th-start-date">{{ _("Start") }}</th>
+                  <th data-sort="end_amount" class="num sortable" id="th-end-date">{{ _("End") }}</th>
+                  <th data-sort="delta" class="num sortable">{{ _("Change ($)") }}</th>
+                  <th data-sort="pct_change" class="num sortable">{{ _("Change") }} (%)</th>
+                </tr>
+              </thead>
+              <tbody id="bilan-compare-body">
+              </tbody>
+            </table>
+          </div>
+        </section>
+      </div>
+    </div>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
+    <script>
+      const SERIES_LABELS = {
+        assets: "{{ _('Assets') }}",
+        liabilities: "{{ _('Liabilities') }}",
+        net_worth: "{{ _('Net worth') }}",
+      };
+      const MORE_LABEL = "{{ _('+%(n)s more', n='%s') }}";
+      const VS_PREV_LABEL = "{{ _('vs %(date)s', date='%s') }}";
+      const fmt = new Intl.NumberFormat(
+        document.documentElement.lang || "en-CA",
+        { style: "currency", currency: "CAD" },
+      );
+      const fmtPct = new Intl.NumberFormat(
+        document.documentElement.lang || "en-CA",
+        { minimumFractionDigits: 1, maximumFractionDigits: 1, signDisplay: "exceptZero" },
+      );
+
+      let PALETTE = [];
+      function applyTheme() {
+        const cssVars = getComputedStyle(document.documentElement);
+        PALETTE = cssVars.getPropertyValue("--chart-palette").trim().split(/\s+/);
+        Chart.defaults.color = cssVars.getPropertyValue("--muted").trim();
+        Chart.defaults.borderColor = cssVars.getPropertyValue("--chart-grid").trim();
+        Chart.defaults.font.family = cssVars.getPropertyValue("--sans").trim();
+      }
+      applyTheme();
+
+      const charts = {};
+      function showChart(id, config) {
+        if (charts[id]) charts[id].destroy();
+        charts[id] = new Chart(document.getElementById(id), config);
+        return charts[id];
+      }
+
+      function renderLegend(ulId, items, maxItems = 6) {
+        const shown = items.length > maxItems
+          ? [...items].sort((a, b) => Math.abs(b.value) - Math.abs(a.value)).slice(0, maxItems)
+          : items;
+        const rest = items.length - shown.length;
+        const ul = document.getElementById(ulId);
+        ul.hidden = items.length === 0;
+        ul.replaceChildren(...shown.map(({ label, color, toggle }) => {
+          const li = document.createElement("li");
+          const btn = document.createElement("button");
+          btn.type = "button";
+          const sw = document.createElement("i");
+          sw.className = "swatch";
+          sw.style.background = color;
+          const span = document.createElement("span");
+          span.textContent = label;
+          btn.append(sw, span);
+          btn.addEventListener("click", () => {
+            toggle();
+            btn.classList.toggle("hidden");
+          });
+          li.append(btn);
+          return li;
+        }));
+        if (rest > 0) {
+          const more = document.createElement("li");
+          more.className = "legend-more";
+          more.textContent = MORE_LABEL.replace("%s", rest);
+          ul.append(more);
+        }
+      }
+
+      function renderLineLegend(chart, ulId, maxItems = 6) {
+        const datasets = chart.data.datasets;
+        renderLegend(ulId, datasets.length > 1 ? datasets.map((d, i) => ({
+          label: d.label,
+          color: d.borderColor || d.backgroundColor,
+          value: d.data.reduce((a, b) => a + (Math.abs(b || 0)), 0),
+          toggle: () => {
+            chart.setDatasetVisibility(i, !chart.isDatasetVisible(i));
+            chart.update();
+          },
+        })) : [], maxItems);
+      }
+
+      let accountUnit = "amount";
+      let lastData = null;
+      let sortCol = "pct_change";
+      let sortDir = -1;
+
+      function formatSignedCad(val) {
+        const prefix = val > 0 ? "+" : "";
+        return prefix + fmt.format(val);
+      }
+
+      function renderKpis(summary) {
+        document.getElementById("kpi-assets").textContent = fmt.format(summary.assets);
+        document.getElementById("kpi-liabilities").textContent = fmt.format(summary.liabilities);
+        document.getElementById("kpi-net").textContent = fmt.format(summary.net_worth);
+
+        const prevSuffix = summary.prev_date
+          ? " " + VS_PREV_LABEL.replace("%s", summary.prev_date)
+          : "";
+
+        const setDelta = (elId, delta, pct, invertGood = false) => {
+          const el = document.getElementById(elId);
+          if (delta === null || delta === undefined) {
+            el.textContent = summary.latest_date;
+            el.className = "kpi-delta";
+            return;
+          }
+          let txt = formatSignedCad(delta);
+          if (pct !== null && pct !== undefined) {
+            txt += ` (${fmtPct.format(pct)}%)`;
+          }
+          el.textContent = txt + prevSuffix;
+          const good = invertGood ? delta <= 0 : delta >= 0;
+          el.className = `kpi-delta ${good ? "is-pos" : "is-neg"}`;
+        };
+
+        setDelta("kpi-assets-delta", summary.assets_delta, null, false);
+        setDelta("kpi-liabilities-delta", summary.liabilities_delta, null, true);
+        setDelta("kpi-net-delta", summary.net_worth_delta, summary.net_worth_pct, false);
+      }
+
+      function renderAccountsChart(data) {
+        const isPct = accountUnit === "pct";
+        const cfg = {
+          type: "line",
+          data: {
+            labels: data.dates,
+            datasets: data.account_series.map((s, i) => ({
+              label: s.label,
+              data: isPct ? s.pct_values : s.values,
+              borderColor: PALETTE[i % PALETTE.length],
+              backgroundColor: PALETTE[i % PALETTE.length],
+              fill: false,
+              tension: 0.2,
+              spanGaps: false,
+            })),
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+              legend: { display: false },
+              tooltip: {
+                callbacks: {
+                  label: (c) => isPct
+                    ? `${c.dataset.label}: ${fmtPct.format(c.parsed.y)}%`
+                    : `${c.dataset.label}: ${fmt.format(c.parsed.y)}`,
+                },
+              },
+            },
+            scales: {
+              x: { ticks: { autoSkipPadding: 15, maxRotation: 0 } },
+              y: {
+                ticks: {
+                  callback: (v) => isPct ? `${fmtPct.format(v)}%` : fmt.format(v),
+                },
+              },
+            },
+          },
+        };
+        renderLineLegend(showChart("chart-accounts", cfg), "legend-accounts", 14);
+      }
+
+      function renderNetWorthChart(data) {
+        const cfg = {
+          type: "line",
+          data: {
+            labels: data.dates,
+            datasets: data.net_worth_series.map((s, i) => ({
+              label: SERIES_LABELS[s.label] || s.label,
+              data: s.values,
+              borderColor: PALETTE[i % PALETTE.length],
+              backgroundColor: PALETTE[i % PALETTE.length] + (s.label === "net_worth" ? "26" : ""),
+              fill: s.label === "net_worth",
+              tension: 0.2,
+            })),
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+              legend: { display: false },
+              tooltip: {
+                callbacks: {
+                  label: (c) => `${c.dataset.label}: ${fmt.format(c.parsed.y)}`,
+                },
+              },
+            },
+            scales: {
+              x: { ticks: { autoSkipPadding: 15, maxRotation: 0 } },
+              y: { ticks: { callback: (v) => fmt.format(v) } },
+            },
+          },
+        };
+        renderLineLegend(showChart("chart-networth", cfg), "legend-networth", 6);
+      }
+
+      function renderCategoryStackChart(data) {
+        const cfg = {
+          type: "bar",
+          data: {
+            labels: data.dates,
+            datasets: data.category_series.map((s, i) => ({
+              label: s.label,
+              data: s.values,
+              backgroundColor: PALETTE[i % PALETTE.length],
+            })),
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+              legend: { display: false },
+              tooltip: {
+                callbacks: {
+                  label: (c) => `${c.dataset.label}: ${fmt.format(c.parsed.y)}`,
+                },
+              },
+            },
+            scales: {
+              x: { stacked: true, ticks: { autoSkipPadding: 15, maxRotation: 0 } },
+              y: { stacked: true, ticks: { callback: (v) => fmt.format(v) } },
+            },
+          },
+        };
+        renderLineLegend(showChart("chart-cats-time", cfg), "legend-cats-time", 10);
+      }
+
+      function syncDateSelectors(data) {
+        const fromSel = document.getElementById("bilan-from-date");
+        const toSel = document.getElementById("bilan-to-date");
+        const fill = (sel, selected, isDisabled) => {
+          sel.replaceChildren(...data.dates.map((d) => {
+            const opt = document.createElement("option");
+            opt.value = d;
+            opt.textContent = d;
+            opt.selected = d === selected;
+            opt.disabled = isDisabled(d);
+            return opt;
+          }));
+        };
+        fill(fromSel, data.from_date, (d) => Boolean(data.to_date && d > data.to_date));
+        fill(toSel, data.to_date, (d) => Boolean(data.from_date && d < data.from_date));
+        document.getElementById("th-start-date").textContent = data.from_date || "{{ _('Start') }}";
+        document.getElementById("th-end-date").textContent = data.to_date || "{{ _('End') }}";
+      }
+
+      function renderComparisonTable(data) {
+        const tbody = document.getElementById("bilan-compare-body");
+        const rows = [...data.comparison].sort((a, b) => {
+          const av = a[sortCol];
+          const bv = b[sortCol];
+          if (av === null && bv === null) return 0;
+          if (av === null) return 1;
+          if (bv === null) return -1;
+          if (typeof av === "string" && typeof bv === "string") {
+            return av.localeCompare(bv) * sortDir;
+          }
+          return (Number(av) - Number(bv)) * sortDir;
+        });
+
+        tbody.replaceChildren(...rows.map((r) => {
+          const tr = document.createElement("tr");
+          const tdAcct = document.createElement("td");
+          tdAcct.textContent = r.account;
+          if (r.notes) tdAcct.title = r.notes;
+
+          const tdCat = document.createElement("td");
+          tdCat.textContent = `${r.type} · ${r.category}`;
+
+          const tdStart = document.createElement("td");
+          tdStart.className = "num";
+          tdStart.textContent = r.start_amount !== null ? fmt.format(r.start_amount) : "—";
+
+          const tdEnd = document.createElement("td");
+          tdEnd.className = "num";
+          tdEnd.textContent = r.end_amount !== null ? fmt.format(r.end_amount) : "—";
+
+          const tdDelta = document.createElement("td");
+          tdDelta.className = `num amt ${r.delta > 0 ? "pos" : (r.delta < 0 ? "neg" : "")}`;
+          tdDelta.textContent = formatSignedCad(r.delta);
+
+          const tdPct = document.createElement("td");
+          tdPct.className = `num amt ${r.pct_change > 0 ? "pos" : (r.pct_change < 0 ? "neg" : "")}`;
+          tdPct.textContent = r.pct_change !== null ? `${fmtPct.format(r.pct_change)}%` : "—";
+
+          tr.append(tdAcct, tdCat, tdStart, tdEnd, tdDelta, tdPct);
+          return tr;
+        }));
+      }
+
+      async function loadBilans() {
+        const form = document.getElementById("filter-form");
+        const params = new URLSearchParams(new FormData(form));
+        const fromSel = document.getElementById("bilan-from-date");
+        const toSel = document.getElementById("bilan-to-date");
+        if (fromSel && fromSel.value) params.set("from_date", fromSel.value);
+        if (toSel && toSel.value) params.set("to_date", toSel.value);
+
+        let res;
+        try {
+          res = await fetch(`/bilans/data?${params}`);
+        } catch {
+          return;
+        }
+        if (res.status === 401) {
+          window.location.reload();
+          return;
+        }
+        if (!res.ok) return;
+        const data = await res.json();
+        lastData = data;
+
+        const empty = data.dates.length === 0;
+        document.getElementById("bilans-empty").hidden = !empty;
+        document.getElementById("bilans-content").hidden = empty;
+        if (empty) return;
+
+        renderKpis(data.summary);
+        renderAccountsChart(data);
+        renderNetWorthChart(data);
+        renderCategoryStackChart(data);
+        syncDateSelectors(data);
+        renderComparisonTable(data);
+      }
+
+      let reloadTimer;
+      function scheduleLoad() {
+        clearTimeout(reloadTimer);
+        reloadTimer = setTimeout(loadBilans, 200);
+      }
+
+      document.addEventListener("change", (ev) => {
+        if (ev.target.closest("#filter-form")) scheduleLoad();
+        if (ev.target.id === "bilan-from-date" || ev.target.id === "bilan-to-date") {
+          loadBilans();
+        }
+      });
+      document.addEventListener("input", (ev) => {
+        if (ev.target.matches("#filter-form input[name='q']")) scheduleLoad();
+      });
+      document.addEventListener("click", (ev) => {
+        if (ev.target.closest("#clear-filters-btn")) scheduleLoad();
+
+        const unitBtn = ev.target.closest("[data-unit]");
+        if (unitBtn) {
+          accountUnit = unitBtn.dataset.unit;
+          document.querySelectorAll("[data-unit]").forEach((b) => {
+            b.classList.toggle("is-active", b === unitBtn);
+          });
+          if (lastData) renderAccountsChart(lastData);
+        }
+
+        const th = ev.target.closest("#bilan-compare-table th[data-sort]");
+        if (th) {
+          const col = th.dataset.sort;
+          if (sortCol === col) {
+            sortDir *= -1;
+          } else {
+            sortCol = col;
+            sortDir = col === "account" || col === "category" ? 1 : -1;
+          }
+          if (lastData) renderComparisonTable(lastData);
+        }
+      });
+
+      matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => {
+        applyTheme();
+        loadBilans();
+      });
+
+      loadBilans();
+    </script>
+  {% endif %}
+{% endblock %}

@@ -1,47 +1,53 @@
 # Mésange Finances
 
-Personal ledger web app built with FastAPI, DuckDB, Jinja2, and HTMX.
+Personal ledger and balance sheet web app built with FastAPI, DuckDB, Jinja2, and HTMX.
 
 ## Prerequisites
 
-- [uv](https://docs.astral.sh/uv/)
-- Podman (for container builds/runs)
+- [uv](https://docs.astral.sh/uv/) (Python 3.14+)
+- [pnpm](https://pnpm.io/) + Node.js (for CSS linting/formatting)
+- Podman or Docker (optional, for local container builds)
 
-Install dev dependencies locally:
+Install dependencies locally:
 
 ```bash
 uv sync
+pnpm install
 ```
 
-## Development
+## Local Development
 
-Local changes ship to the cluster through ArgoCD: the `dev` branch deploys to
-https://mesange-dev.k8s.home.arpa/ and `main` deploys to
-https://mesange.k8s.home.arpa/. The image tag pinned in `k8s/deployment.yaml`
-is the release trigger — pushing a `v*` git tag builds the image.
+Start the local dev server:
 
-1. Commit the feature on `dev`, bumping the image tag in
-   `k8s/deployment.yaml` (e.g. `0.1.0` → `0.2.0`).
-2. Push the branch and tag:
+```bash
+uv run poe dev
+```
 
-   ```bash
-   git push origin dev
-   git tag v0.2.0
-   git push origin v0.2.0
-   ```
+Run formatting, lints, type checks, and tests before committing:
 
-   The tag triggers `.github/workflows/build.yml`, which builds and pushes
-   `ghcr.io/davidlag0/mesange-finances:0.2.0`.
-3. ArgoCD `mesange-dev` auto-syncs and rolls out the new image. A brief
-   `ImagePullBackOff` can occur if the sync beats the CI build; it resolves
-   itself.
-4. Verify at https://mesange-dev.k8s.home.arpa/.
-5. Promote to production by merging `dev` into `main`:
+```bash
+uv run poe fmt && pnpm format
+uv run poe check-all && pnpm lint:css && pnpm format:check
+```
 
-   ```bash
-   git checkout main
-   git merge dev
-   git push origin main
-   ```
+If you add or modify translatable strings (`_("...")`), extract, update, and compile the `fr_CA` catalog:
 
-   ArgoCD `mesange` picks up the same image tag for production.
+```bash
+uv run poe i18n-update
+```
+
+## Deployment
+
+Mésange Finances uses **trunk-based development** on `main` and separates Kubernetes manifests into [`mesange-finances-gitops`](https://github.com/davidlag0/mesange-finances-gitops), synced by ArgoCD:
+
+- **Dev (`overlays/dev`)** → https://mesange-dev.k8s.home.arpa/
+- **Prod (`overlays/prod`)** → https://mesange.k8s.home.arpa/
+
+### Release Flow (Build Once, Promote Everywhere)
+
+1. Open a Pull Request into `main`. `.github/workflows/ci.yml` runs all Python, template, Playwright E2E, and CSS checks.
+2. Merging to `main` triggers `.github/workflows/build.yml`, which:
+   - Re-runs CI checks, builds an immutable image (`ghcr.io/davidlag0/mesange-finances:sha-<short>`), scans it with Trivy, and attaches SLSA build provenance.
+   - Commits that exact `sha-<short>` tag and `@sha256:` digest to `overlays/dev/kustomization.yaml` in `mesange-finances-gitops` for automatic rollout to Dev.
+   - Opens or updates a `promote-prod` Pull Request in `mesange-finances-gitops` targeting `overlays/prod/kustomization.yaml` with the exact same image digest.
+3. Verify https://mesange-dev.k8s.home.arpa/, then merge the `promote-prod` PR in `mesange-finances-gitops` to deploy that exact verified image to Production.

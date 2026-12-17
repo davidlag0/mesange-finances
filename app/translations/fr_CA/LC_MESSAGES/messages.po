@@ -3,7 +3,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: mesange-finances 0.1.0\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-12-12 08:28-0500\n"
+"POT-Creation-Date: 2026-12-16 16:17-0500\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language: fr_CA\n"
@@ -14,148 +14,367 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "Generated-By: Babel 2.19.0\n"
 
-#: app/main.py:132 app/main.py:188
+#: app/main.py:204 app/main.py:243
 #, python-format
 msgid "Query failed: %(error)s"
 msgstr "Échec de la requête : %(error)s"
 
-#: app/main.py:236
+#: app/main.py:369
 msgid "Preferences saved."
 msgstr "Préférences enregistrées."
 
-#: app/main.py:282
+#: app/main.py:406
+msgid "Hidden categories saved."
+msgstr "Catégories masquées enregistrées."
+
+#: app/main.py:442
 #, python-format
 msgid "Uploaded '%(filename)s' (%(count)s record indexed)."
 msgid_plural "Uploaded '%(filename)s' (%(count)s records indexed)."
 msgstr[0] "« %(filename)s » téléversé (%(count)s transaction indexée)."
 msgstr[1] "« %(filename)s » téléversé (%(count)s transactions indexées)."
 
-#: app/main.py:287
+#: app/main.py:450
+#, python-format
+msgid "%(count)s balance sheet entry indexed."
+msgid_plural "%(count)s balance sheet entries indexed."
+msgstr[0] "%(count)s entrée de bilan indexée."
+msgstr[1] "%(count)s entrées de bilan indexées."
+
+#: app/main.py:457
 #, python-format
 msgid "Upload failed: %(error)s"
 msgstr "Échec du téléversement : %(error)s"
 
 #: app/templates/admin.html:3
-#, fuzzy
 msgid "Administration"
-msgstr "Pagination"
+msgstr "Administration"
 
 #: app/templates/admin.html:4
 msgid "Upload a new spreadsheet to refresh the ledger dataset."
 msgstr "Téléversez un nouveau tableur pour mettre à jour les transactions."
 
-#: app/templates/admin.html:8
+#: app/templates/admin.html:10
 msgid "Spreadsheet (.xlsm / .xlsx)"
 msgstr "Tableur (.xlsm / .xlsx)"
 
-#: app/templates/admin.html:12
+#: app/templates/admin.html:14
 msgid "Sheet name (optional)"
 msgstr "Nom de la feuille (facultatif)"
 
-#: app/templates/admin.html:13
+#: app/templates/admin.html:17
 msgid "Default: Données"
 msgstr "Par défaut : Données"
 
-#: app/templates/admin.html:15
+#: app/templates/admin.html:19
 msgid "Upload & Update"
 msgstr "Téléverser et mettre à jour"
 
-#: app/templates/base.html:354
+#: app/templates/admin.html:23
+msgid "Hidden categories"
+msgstr "Catégories masquées"
+
+#: app/templates/admin.html:25
+msgid ""
+"Transactions in hidden categories are excluded from the ledger, charts, "
+"totals, and filters."
+msgstr ""
+"Les transactions des catégories masquées sont exclues du grand livre, des"
+" graphiques, des totaux et des filtres."
+
+#: app/templates/admin.html:43
+msgid "Save hidden categories"
+msgstr "Enregistrer les catégories masquées"
+
+#: app/templates/admin.html:46
+msgid "No categories yet — upload a spreadsheet first."
+msgstr ""
+"Aucune catégorie pour le moment — téléversez d'abord une feuille de "
+"calcul."
+
+#: app/templates/base.html:7
+msgid "Personal ledger and expense tracker."
+msgstr "Suivi de dépenses et de budget personnel."
+
+#: app/templates/base.html:27
 msgid "Primary navigation"
 msgstr "Navigation principale"
 
-#: app/templates/base.html:355
+#: app/templates/base.html:29
 msgid "Ledger"
 msgstr "Grand livre"
 
-#: app/templates/base.html:356 app/templates/profile.html:3
+#: app/templates/base.html:31 app/templates/charts.html:3
+msgid "Charts"
+msgstr "Graphiques"
+
+#: app/templates/base.html:33 app/templates/bilans.html:3
+msgid "Balance Sheets"
+msgstr "Bilans"
+
+#: app/templates/base.html:35 app/templates/profile.html:3
 msgid "Profile"
 msgstr "Profil"
 
-#: app/templates/base.html:358
+#: app/templates/base.html:38
 msgid "Admin"
 msgstr "Admin"
+
+#: app/templates/bilans.html:5
+msgid ""
+"No balance sheet data yet — upload a workbook with a 'Bilans' sheet in "
+"Admin."
+msgstr ""
+"Aucune donnée de bilan pour l'instant — téléversez un classeur contenant un "
+"onglet « Bilans » dans Administration."
+
+#: app/templates/bilans.html:11
+msgid "Search accounts, categories, notes…"
+msgstr "Rechercher comptes, catégories, notes…"
+
+#: app/templates/bilans.html:12
+msgid "Search"
+msgstr "Rechercher"
+
+#: app/templates/bilans.html:14 app/templates/bilans.html:19
+msgid "All types"
+msgstr "Tous les types"
+
+#: app/templates/bilans.html:15
+msgid "1 type"
+msgstr "Type"
+
+#: app/templates/bilans.html:16
+msgid "types"
+msgstr "Types"
+
+#: app/templates/bilans.html:25 app/templates/bilans.html:48
+#: app/templates/bilans.html:71 app/templates/partials/filter_form.html:22
+#: app/templates/partials/filter_form.html:51
+#: app/templates/partials/filter_form.html:80
+msgid "Select all"
+msgstr "Tout sélectionner"
+
+#: app/templates/bilans.html:26 app/templates/bilans.html:49
+#: app/templates/bilans.html:72 app/templates/bilans.html:85
+msgid "Clear"
+msgstr "Effacer"
+
+#: app/templates/bilans.html:37 app/templates/bilans.html:42
+#: app/templates/partials/filter_form.html:72
+#: app/templates/partials/filter_form.html:74
+msgid "All categories"
+msgstr "Toutes les catégories"
+
+#: app/templates/bilans.html:38
+msgid "1 category"
+msgstr "Catégorie"
+
+#: app/templates/bilans.html:39
+msgid "categories"
+msgstr "Catégories"
+
+#: app/templates/bilans.html:60 app/templates/bilans.html:65
+msgid "All accounts"
+msgstr "Tous les comptes"
+
+#: app/templates/bilans.html:61
+msgid "1 account"
+msgstr "Compte"
+
+#: app/templates/bilans.html:62
+msgid "accounts"
+msgstr "Comptes"
+
+#: app/templates/bilans.html:87
+msgid "No matching balance sheet entries."
+msgstr "Aucune entrée de bilan ne correspond aux filtres sélectionnés."
+
+#: app/templates/bilans.html:91 app/templates/bilans.html:179
+msgid "Assets"
+msgstr "Actifs"
+
+#: app/templates/bilans.html:96 app/templates/bilans.html:180
+msgid "Liabilities"
+msgstr "Passifs"
+
+#: app/templates/bilans.html:101 app/templates/bilans.html:181
+msgid "Net worth"
+msgstr "Avoir net"
+
+#: app/templates/bilans.html:109
+msgid "Accounts over time"
+msgstr "Comptes dans le temps"
+
+#: app/templates/bilans.html:110
+msgid "Chart unit"
+msgstr "Unité du graphique"
+
+#: app/templates/bilans.html:124
+msgid "Net worth over time"
+msgstr "Avoir net dans le temps"
+
+#: app/templates/bilans.html:134
+msgid "Category breakdown over time"
+msgstr "Répartition par catégorie dans le temps"
+
+#: app/templates/bilans.html:145
+msgid "Account performance"
+msgstr "Performance des comptes"
+
+#: app/templates/bilans.html:148
+msgid "From"
+msgstr "Du"
+
+#: app/templates/bilans.html:152
+msgid "To"
+msgstr "Au"
+
+#: app/templates/bilans.html:161
+msgid "Account"
+msgstr "Compte"
+
+#: app/templates/bilans.html:162 app/templates/partials/filter_form.html:70
+#: app/templates/partials/records_table.html:34
+msgid "Category"
+msgstr "Catégorie"
+
+#: app/templates/bilans.html:163 app/templates/bilans.html:417
+msgid "Start"
+msgstr "Début"
+
+#: app/templates/bilans.html:164 app/templates/bilans.html:418
+msgid "End"
+msgstr "Fin"
+
+#: app/templates/bilans.html:165
+msgid "Change ($)"
+msgstr "Variation ($)"
+
+#: app/templates/bilans.html:166
+msgid "Change"
+msgstr "Variation"
+
+#: app/templates/bilans.html:183 app/templates/charts.html:85
+#, python-format
+msgid "+%(n)s more"
+msgstr "+%(n)s autres"
+
+#: app/templates/bilans.html:184
+#, python-format
+msgid "vs %(date)s"
+msgstr "vs %(date)s"
+
+#: app/templates/charts.html:5
+msgid "No records to chart yet."
+msgstr "Aucune donnée à afficher."
+
+#: app/templates/charts.html:8
+msgid "Spend over time"
+msgstr "Dépenses dans le temps"
+
+#: app/templates/charts.html:18
+msgid "Tags over time"
+msgstr "Étiquettes dans le temps"
+
+#: app/templates/charts.html:28
+msgid "Income vs expenses"
+msgstr "Revenus et dépenses"
+
+#: app/templates/charts.html:38
+msgid "Category breakdown"
+msgstr "Répartition par catégorie"
+
+#: app/templates/charts.html:48
+msgid "Spending by merchant"
+msgstr "Dépenses par magasin"
+
+#: app/templates/charts.html:57 app/templates/partials/records_table.html:26
+msgid "Total"
+msgstr "Total"
+
+#: app/templates/charts.html:58
+msgid "Expenses"
+msgstr "Dépenses"
+
+#: app/templates/charts.html:59
+msgid "Income"
+msgstr "Revenus"
 
 #: app/templates/profile.html:6
 msgid "Name"
 msgstr "Nom"
 
-#: app/templates/profile.html:11
+#: app/templates/profile.html:13
 msgid "Email"
 msgstr "Courriel"
 
-#: app/templates/profile.html:16
+#: app/templates/profile.html:20
 msgid "Role"
 msgstr "Rôle"
 
-#: app/templates/profile.html:17
+#: app/templates/profile.html:21
 msgid "Administrator"
 msgstr "Administrateur"
 
-#: app/templates/profile.html:17
+#: app/templates/profile.html:21
 msgid "Standard user"
 msgstr "Utilisateur standard"
 
-#: app/templates/partials/filter_form.html:24
-#: app/templates/partials/filter_form.html:50
-#: app/templates/partials/filter_form.html:76 app/templates/profile.html:21
-msgid "None"
-msgstr "Aucun"
-
-#: app/templates/profile.html:25
+#: app/templates/profile.html:24
 msgid "Language"
 msgstr "Langue"
 
-#: app/templates/profile.html:27
+#: app/templates/profile.html:26
 #, python-format
 msgid "Active language: %(locale)s"
 msgstr "Langue active : %(locale)s"
 
-#: app/templates/profile.html:27
+#: app/templates/profile.html:26
 msgid "French (Canada)"
 msgstr "Français (Canada)"
 
-#: app/templates/profile.html:27
+#: app/templates/profile.html:26
 msgid "English (Canada)"
 msgstr "Anglais (Canada)"
 
-#: app/templates/profile.html:33
+#: app/templates/profile.html:37
 msgid "Follow browser setting"
 msgstr "Suivre le navigateur"
 
-#: app/templates/profile.html:44
+#: app/templates/profile.html:54
 msgid "Save preferences"
 msgstr "Enregistrer les préférences"
 
-#: app/templates/partials/filter_form.html:11
+#: app/templates/partials/filter_form.html:7
 msgid "Search description, merchant, tag..."
 msgstr "Rechercher description, marchand, étiquette…"
 
-#: app/templates/partials/filter_form.html:12
+#: app/templates/partials/filter_form.html:8
 msgid "Search records"
 msgstr "Rechercher dans les transactions"
 
-#: app/templates/partials/filter_form.html:15
+#: app/templates/partials/filter_form.html:12
 msgid "Year"
 msgstr "Année"
 
-#: app/templates/partials/filter_form.html:15
-#: app/templates/partials/filter_form.html:17
+#: app/templates/partials/filter_form.html:13
+#: app/templates/partials/filter_form.html:16
 msgid "Years"
 msgstr "Années"
 
-#: app/templates/partials/filter_form.html:15
-#: app/templates/partials/filter_form.html:17
+#: app/templates/partials/filter_form.html:14
+#: app/templates/partials/filter_form.html:16
 msgid "All years"
 msgstr "Toutes les années"
 
 #: app/templates/partials/filter_form.html:23
-#: app/templates/partials/filter_form.html:49
-#: app/templates/partials/filter_form.html:75
-msgid "Select all"
-msgstr "Tout sélectionner"
+#: app/templates/partials/filter_form.html:52
+#: app/templates/partials/filter_form.html:81
+msgid "None"
+msgstr "Aucun"
 
-#: app/templates/partials/filter_form.html:36
+#: app/templates/partials/filter_form.html:35
 msgid "No years available"
 msgstr "Aucune année disponible"
 
@@ -163,101 +382,86 @@ msgstr "Aucune année disponible"
 msgid "Month"
 msgstr "Mois"
 
-#: app/templates/partials/filter_form.html:41
-#: app/templates/partials/filter_form.html:43
+#: app/templates/partials/filter_form.html:42
+#: app/templates/partials/filter_form.html:45
 msgid "Months"
 msgstr "Mois"
 
-#: app/templates/partials/filter_form.html:41
 #: app/templates/partials/filter_form.html:43
+#: app/templates/partials/filter_form.html:45
 msgid "All months"
 msgstr "Tous les mois"
 
-#: app/templates/partials/filter_form.html:62
+#: app/templates/partials/filter_form.html:64
 msgid "No months available"
 msgstr "Aucun mois disponible"
 
-#: app/templates/partials/filter_form.html:67
-#: app/templates/partials/records_table.html:35
-msgid "Category"
-msgstr "Catégorie"
-
-#: app/templates/partials/filter_form.html:67
-#: app/templates/partials/filter_form.html:69
+#: app/templates/partials/filter_form.html:71
+#: app/templates/partials/filter_form.html:74
 msgid "Categories"
 msgstr "Catégories"
 
-#: app/templates/partials/filter_form.html:67
-#: app/templates/partials/filter_form.html:69
-msgid "All categories"
-msgstr "Toutes les catégories"
-
-#: app/templates/partials/filter_form.html:88
+#: app/templates/partials/filter_form.html:93
 msgid "No categories available"
 msgstr "Aucune catégorie disponible"
 
-#: app/templates/partials/filter_form.html:97
+#: app/templates/partials/filter_form.html:101
 msgid "Clear Filters"
 msgstr "Effacer les filtres"
 
-#: app/templates/partials/records_table.html:12
-#, fuzzy
+#: app/templates/partials/records_table.html:10
 msgid ""
 "No records loaded yet. Upload your Excel spreadsheet in the Admin section"
 " to get started."
 msgstr ""
 "Aucune transaction chargée pour l'instant. Téléversez votre fichier Excel"
-" ci-dessus pour commencer."
+" dans la section Admin pour commencer."
 
-#: app/templates/partials/records_table.html:14
+#: app/templates/partials/records_table.html:12
 msgid "No records loaded yet."
 msgstr "Aucune transaction chargée pour l'instant."
 
-#: app/templates/partials/records_table.html:21
+#: app/templates/partials/records_table.html:19
 msgid "0 records"
 msgstr "0 transaction"
 
-#: app/templates/partials/records_table.html:23
+#: app/templates/partials/records_table.html:21
 #, python-format
 msgid "Showing %(count)s record"
 msgid_plural "Showing %(count)s records"
 msgstr[0] "%(count)s transaction affichée"
 msgstr[1] "%(count)s transactions affichées"
 
-#: app/templates/partials/records_table.html:25
+#: app/templates/partials/records_table.html:23
 #, python-format
 msgid "Showing %(start)s–%(end)s of %(total)s records"
 msgstr "Affichage de %(start)s à %(end)s sur %(total)s transactions"
 
-#: app/templates/partials/records_table.html:28
-msgid "Total"
-msgstr "Total"
-
-#: app/templates/partials/records_table.html:34
+#: app/templates/partials/records_table.html:32
 msgid "Date"
 msgstr "Date"
 
-#: app/templates/partials/records_table.html:36
+#: app/templates/partials/records_table.html:33
 msgid "Description"
 msgstr "Description"
 
-#: app/templates/partials/records_table.html:37
+#: app/templates/partials/records_table.html:35
 msgid "Amount"
 msgstr "Montant"
 
-#: app/templates/partials/records_table.html:49
+#: app/templates/partials/records_table.html:48
 msgid "No matching records for the selected filters."
 msgstr "Aucune transaction ne correspond aux filtres sélectionnés."
 
-#: app/templates/partials/records_table.html:56
+#: app/templates/partials/records_table.html:55
 msgid "Pagination"
 msgstr "Pagination"
 
-#: app/templates/partials/records_table.html:64
+#: app/templates/partials/records_table.html:59
 msgid "Previous"
 msgstr "Précédent"
 
-#: app/templates/partials/records_table.html:93
+#: app/templates/partials/records_table.html:80
 msgid "Next"
 msgstr "Suivant"
 

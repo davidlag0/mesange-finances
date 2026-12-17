@@ -25,7 +25,7 @@ def live_server(tmp_path_factory: pytest.TempPathFactory) -> Generator[str]:
         con.sql("""
             SELECT * FROM (
                 VALUES
-                    (1::BIGINT, '2026-12-10', 2026::BIGINT, 12::BIGINT, 'Épicerie Metro', 'Metro', '', -42.5::DOUBLE, 0.0::DOUBLE, -42.5::DOUBLE, 'Metro', 'Débit', 'Alimentation', '', '', 'Chèque'),
+                    (1::BIGINT, '2026-12-10', 2026::BIGINT, 12::BIGINT, 'Épicerie Metro', 'Metro', '', 42.5::DOUBLE, 0.0::DOUBLE, -42.5::DOUBLE, 'Metro', 'Débit', 'Alimentation', '', '', 'Chèque'),
                     (2::BIGINT, '2026-12-11', 2026::BIGINT, 12::BIGINT, 'Salaire', 'Employer', '', 0.0::DOUBLE, 1500.0::DOUBLE, 1500.0::DOUBLE, '', 'Dépôt', 'Revenu', '', '', 'Chèque')
             ) AS t(
                 id, date, year, month, description, nom_original, nom_personnalise,
@@ -86,4 +86,18 @@ def test_htmx_search_and_language_switch(page: Page, live_server: str) -> None:
     expect(page.get_by_text("Préférences enregistrées.")).to_be_visible()
 
     page.get_by_role("link", name="Grand livre").click()
+    # Filters survive navigation until cleared with the link
+    expect(page.get_by_text("Salaire")).to_be_hidden()
+    expect(page.locator(".total")).to_contain_text("-42,50")
+
+    page.get_by_role("button", name="Effacer les filtres").click()
+    expect(page.get_by_text("Salaire")).to_be_visible()
     expect(page.locator(".total")).to_contain_text("1\u00a0457,50\u00a0$")
+
+
+def test_charts_render(page: Page, live_server: str) -> None:
+    _ = page.goto(f"{live_server}/charts")
+    # Grid stays hidden until /charts/data returns, so visible means JS ran
+    expect(page.locator("#chart-grid")).to_be_visible()
+    expect(page.locator("#chart-spend")).to_be_visible()
+    expect(page.locator("#chart-categories")).to_be_visible()

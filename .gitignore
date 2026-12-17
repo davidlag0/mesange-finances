@@ -11,6 +11,7 @@ dist/
 .venv/
 .pytest_cache/
 .ruff_cache/
+node_modules/
 .coverage
 htmlcov/
 

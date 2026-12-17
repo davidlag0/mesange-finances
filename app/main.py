@@ -2,6 +2,7 @@ import os
 from collections.abc import Awaitable, Callable
 from pathlib import Path
 from typing import Annotated
+from urllib.parse import parse_qs, urlencode
 
 import duckdb
 from babel.numbers import format_currency, format_decimal
@@ -14,12 +15,25 @@ from jinja2.ext import InternationalizationExtension
 from pyarrow import ArrowException
 from python_calamine import CalamineError
 
-from app.auth import AdminUser, CurrentUser, resolve_user_from_request
-from app.db import get_locale_pref, set_locale_pref
+from app.auth import AdminUser, CurrentUser, User, resolve_user_from_request
+from app.db import (
+    get_hidden_categories,
+    get_locale_pref,
+    set_hidden_categories,
+    set_locale_pref,
+)
 from app.i18n import current_locale, html_lang, ngettext, resolve_locale
 from app.i18n import gettext as _
-from app.ingest import write_records_parquet
-from app.query import QueryResult, empty_query_result, query_records
+from app.ingest import write_bilans_parquet, write_records_parquet
+from app.query import (
+    QueryResult,
+    empty_query_result,
+    list_categories,
+    query_bilans_data,
+    query_bilans_filters,
+    query_chart_data,
+    query_records,
+)
 
 
 def format_cad(value: float | None) -> str:
@@ -61,7 +75,10 @@ FAVICON_PATH = STATIC_DIR / "favicon.ico"
 
 DATA_DIR = Path(os.getenv("DATA_DIR", "/data"))
 RECORDS_PARQUET = DATA_DIR / "records.parquet"
+BILANS_PARQUET = DATA_DIR / "bilans.parquet"
 APP_DB = DATA_DIR / "app.db"
+FILTER_COOKIE = "ledger_filters"
+FILTER_COOKIE_MAX_AGE = 60 * 60 * 24 * 30  # 30 days
 
 
 @app.middleware("http")
@@ -118,6 +135,48 @@ def favicon() -> FileResponse:
     return FileResponse(FAVICON_PATH, media_type="image/x-icon")
 
 
+def _stored_filters(
+    request: Request,
+    year: list[str] | None,
+    month: list[str] | None,
+    category: list[str] | None,
+    q: str | None,
+) -> tuple[list[str] | None, list[str] | None, list[str] | None, str | None]:
+    if any([year, month, category, q]):
+        return year, month, category, q
+    stored = parse_qs(request.cookies.get(FILTER_COOKIE, ""))
+    return (
+        stored.get("year"),
+        stored.get("month"),
+        stored.get("category"),
+        (stored.get("q") or [None])[0],
+    )
+
+
+def _set_filters_cookie(
+    response: Response,
+    year: list[str] | None,
+    month: list[str] | None,
+    category: list[str] | None,
+    q: str | None,
+) -> None:
+    response.set_cookie(
+        FILTER_COOKIE,
+        urlencode(
+            {
+                "year": year or [],
+                "month": month or [],
+                "category": category or [],
+                "q": q or "",
+            },
+            doseq=True,
+        ),
+        max_age=FILTER_COOKIE_MAX_AGE,
+        httponly=True,
+        samesite="lax",
+    )
+
+
 @app.get("/", response_class=HTMLResponse)
 def index(
     request: Request,
@@ -128,6 +187,7 @@ def index(
     q: Annotated[str | None, Query()] = None,
     page: Annotated[int, Query(ge=1)] = 1,
 ) -> HTMLResponse:
+    year, month, category, q = _stored_filters(request, year, month, category, q)
     error: str | None = None
     try:
         data = query_records(
@@ -138,6 +198,7 @@ def index(
             search=q,
             default_current_month=True,
             page=page,
+            hidden=get_hidden_categories(APP_DB),
         )
     except (duckdb.Error, OSError) as exc:
         error = _("Query failed: %(error)s") % {"error": exc}
@@ -176,12 +237,13 @@ def records_partial(
             categories=_parse_str_list(category),
             search=q,
             page=page,
+            hidden=get_hidden_categories(APP_DB),
         )
     except (duckdb.Error, OSError) as exc:
         error = _("Query failed: %(error)s") % {"error": exc}
         data: QueryResult = empty_query_result(search=(q or "").strip())
 
-    return templates.TemplateResponse(
+    response = templates.TemplateResponse(
         request=request,
         name="partials/records_table.html",
         context={
@@ -190,6 +252,102 @@ def records_partial(
             "oob_filter": refresh_filters,
             "error": error,
         },
+    )
+    _set_filters_cookie(response, year, month, category, q)
+    return response
+
+
+@app.get("/charts", response_class=HTMLResponse)
+def charts_page(
+    request: Request,
+    user: CurrentUser,
+    year: Annotated[list[str] | None, Query()] = None,
+    month: Annotated[list[str] | None, Query()] = None,
+    category: Annotated[list[str] | None, Query()] = None,
+    q: Annotated[str | None, Query()] = None,
+) -> HTMLResponse:
+    year, month, category, q = _stored_filters(request, year, month, category, q)
+    data = query_records(
+        RECORDS_PARQUET,
+        years=_parse_int_list(year),
+        months=_parse_int_list(month),
+        categories=_parse_str_list(category),
+        search=q,
+        default_current_month=False,
+        page=1,
+        hidden=get_hidden_categories(APP_DB),
+    )
+    return templates.TemplateResponse(
+        request=request,
+        name="charts.html",
+        context={
+            **data,
+            "user": user,
+            "active_nav": "charts",
+            "oob_filter": False,
+            "charts_mode": True,
+        },
+    )
+
+
+@app.get("/charts/data")
+def charts_data(
+    response: Response,
+    user: CurrentUser,
+    year: Annotated[list[str] | None, Query()] = None,
+    month: Annotated[list[str] | None, Query()] = None,
+    category: Annotated[list[str] | None, Query()] = None,
+    q: Annotated[str | None, Query()] = None,
+) -> dict[str, object]:
+    _ = user
+    data = query_chart_data(
+        RECORDS_PARQUET,
+        years=_parse_int_list(year),
+        months=_parse_int_list(month),
+        categories=_parse_str_list(category),
+        search=q,
+        hidden=get_hidden_categories(APP_DB),
+    )
+    _set_filters_cookie(response, year, month, category, q)
+    return data
+
+
+@app.get("/bilans", response_class=HTMLResponse)
+def bilans_page(
+    request: Request,
+    user: CurrentUser,
+) -> HTMLResponse:
+    filters = query_bilans_filters(BILANS_PARQUET)
+    return templates.TemplateResponse(
+        request=request,
+        name="bilans.html",
+        context={
+            **filters,
+            "user": user,
+            "active_nav": "bilans",
+        },
+    )
+
+
+@app.get("/bilans/data")
+def bilans_data(
+    user: CurrentUser,
+    bilan_type: Annotated[list[str] | None, Query()] = None,
+    category: Annotated[list[str] | None, Query()] = None,
+    account: Annotated[list[str] | None, Query()] = None,
+    q: Annotated[str | None, Query()] = None,
+    from_date: Annotated[str | None, Query()] = None,
+    to_date: Annotated[str | None, Query()] = None,
+) -> dict[str, object]:
+    _ = user
+    return query_bilans_data(
+        BILANS_PARQUET,
+        bilan_types=_parse_str_list(bilan_type),
+        categories=_parse_str_list(category),
+        accounts=_parse_str_list(account),
+        search=q,
+        from_date=from_date,
+        to_date=to_date,
     )
 
 
@@ -222,20 +380,47 @@ def update_profile_preferences(
     return RedirectResponse(url="/profile?saved=1", status_code=303)
 
 
+def _admin_context(
+    user: User,
+    message: str | None,
+    error: str | None,
+    hidden_message: str | None = None,
+) -> dict[str, object]:
+    return {
+        "user": user,
+        "active_nav": "admin",
+        "message": message,
+        "error": error,
+        "hidden_message": hidden_message,
+        "all_categories": list_categories(RECORDS_PARQUET),
+        "hidden_categories": set(get_hidden_categories(APP_DB)),
+    }
+
+
 @app.get("/admin", response_class=HTMLResponse)
 def admin_page(
     request: Request,
     user: AdminUser,
+    hidden_saved: Annotated[bool, Query()] = False,
 ) -> HTMLResponse:
+    hidden_message = _("Hidden categories saved.") if hidden_saved else None
     return templates.TemplateResponse(
         request=request,
         name="admin.html",
-        context={
-            "user": user,
-            "active_nav": "admin",
-            "message": None,
-            "error": None,
-        },
+        context=_admin_context(user, None, None, hidden_message),
+    )
+
+
+@app.post("/admin/hidden-categories")
+def update_hidden_categories(
+    user: AdminUser,
+    hidden_categories: Annotated[list[str] | None, Form()] = None,
+) -> RedirectResponse:
+    _ = user
+    set_hidden_categories(APP_DB, hidden_categories or [])
+    return RedirectResponse(
+        url="/admin?hidden_saved=1#hidden-categories",
+        status_code=303,
     )
 
 
@@ -258,16 +443,21 @@ async def upload_xlsx(
             "Uploaded '%(filename)s' (%(count)s records indexed).",
             count,
         ) % {"filename": file.filename, "count": format_int(count)}
+        bilans_count = write_bilans_parquet(content, DATA_DIR)
+        if bilans_count is not None:
+            message = f"{message} " + (
+                ngettext(
+                    "%(count)s balance sheet entry indexed.",
+                    "%(count)s balance sheet entries indexed.",
+                    bilans_count,
+                )
+                % {"count": format_int(bilans_count)}
+            )
     except (ValueError, OSError, CalamineError, ArrowException, duckdb.Error) as exc:
         error = _("Upload failed: %(error)s") % {"error": exc}
 
     return templates.TemplateResponse(
         request=request,
         name="admin.html",
-        context={
-            "user": user,
-            "active_nav": "admin",
-            "message": message,
-            "error": error,
-        },
+        context=_admin_context(user, message, error),
     )

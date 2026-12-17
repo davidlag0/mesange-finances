@@ -29,18 +29,18 @@
     <table>
       <thead>
         <tr>
-          <th class="nowrap">{{ _("Date") }}</th>
-          <th>{{ _("Category") }}</th>
+          <th class="nowrap col-date">{{ _("Date") }}</th>
           <th>{{ _("Description") }}</th>
-          <th class="num">{{ _("Amount") }}</th>
+          <th class="col-cat">{{ _("Category") }}</th>
+          <th class="num col-amount">{{ _("Amount") }}</th>
         </tr>
       </thead>
       <tbody>
         {% for r in rows %}
           <tr>
             <td class="date nowrap">{{ r.date }}</td>
+            <td class="desc">{{ r.description }}</td>
             <td class="cat">{{ r.categorie }}</td>
-            <td>{{ r.description }}</td>
             <td class="num amt{% if r.amount > 0 %} pos{% endif %}">{{ r.amount|cad }}</td>
           </tr>
         {% else %}

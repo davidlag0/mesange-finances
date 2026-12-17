@@ -19,6 +19,11 @@ def _connect(db_path: Path) -> Generator[sqlite3.Connection]:
                     updated_at TEXT NOT NULL DEFAULT (datetime('now'))
                 )
                 """)
+            _ = con.execute("""
+                CREATE TABLE IF NOT EXISTS hidden_categories (
+                    categorie TEXT PRIMARY KEY
+                )
+                """)
             yield con
     finally:
         con.close()
@@ -50,3 +55,21 @@ def set_locale_pref(db_path: Path, user_id: str, locale_pref: str) -> str:
             (user_id, clean),
         )
     return clean
+
+
+def get_hidden_categories(db_path: Path) -> list[str]:
+    with _connect(db_path) as con:
+        rows: list[tuple[object, ...]] = con.execute(
+            "SELECT categorie FROM hidden_categories ORDER BY categorie ASC"
+        ).fetchall()
+    return [r[0] for r in rows if r and isinstance(r[0], str)]
+
+
+def set_hidden_categories(db_path: Path, categories: list[str]) -> None:
+    clean = sorted({c.strip() for c in categories if c and c.strip()})
+    with _connect(db_path) as con:
+        _ = con.execute("DELETE FROM hidden_categories")
+        _ = con.executemany(
+            "INSERT INTO hidden_categories (categorie) VALUES (?)",
+            [(c,) for c in clean],
+        )

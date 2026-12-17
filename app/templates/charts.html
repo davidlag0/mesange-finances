@@ -1,0 +1,315 @@
+{% extends "base.html" %}
+{% block content %}
+  <h2 class="section-title">{{ _("Charts") }}</h2>
+  {% include "partials/filter_form.html" %}
+  <p class="empty" id="charts-empty" hidden>{{ _("No records to chart yet.") }}</p>
+  <div class="chart-grid" id="chart-grid" hidden>
+    <section class="chart-card">
+      <h3>{{ _("Spend over time") }}</h3>
+      <div class="chart-frame">
+        <div class="chart-box">
+          <canvas id="chart-spend"></canvas>
+        </div>
+        <ul class="chart-legend" id="legend-spend">
+        </ul>
+      </div>
+    </section>
+    <section class="chart-card" id="tags-card" hidden>
+      <h3>{{ _("Tags over time") }}</h3>
+      <div class="chart-frame">
+        <div class="chart-box">
+          <canvas id="chart-tags"></canvas>
+        </div>
+        <ul class="chart-legend" id="legend-tags">
+        </ul>
+      </div>
+    </section>
+    <section class="chart-card" id="flow-card">
+      <h3>{{ _("Income vs expenses") }}</h3>
+      <div class="chart-frame">
+        <div class="chart-box">
+          <canvas id="chart-flow"></canvas>
+        </div>
+        <ul class="chart-legend" id="legend-flow">
+        </ul>
+      </div>
+    </section>
+    <section class="chart-card" id="cats-card">
+      <h3>{{ _("Category breakdown") }}</h3>
+      <div class="chart-frame">
+        <div class="chart-box">
+          <canvas id="chart-categories"></canvas>
+        </div>
+        <ul class="chart-legend" id="legend-categories">
+        </ul>
+      </div>
+    </section>
+    <section class="chart-card" id="merch-card">
+      <h3>{{ _("Spending by merchant") }}</h3>
+      <div class="chart-box">
+        <canvas id="chart-merchants"></canvas>
+      </div>
+    </section>
+  </div>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
+  <script>
+    const SERIES_LABELS = {
+      total: "{{ _('Total') }}",
+      expenses: "{{ _('Expenses') }}",
+      income: "{{ _('Income') }}",
+    };
+    const fmt = new Intl.NumberFormat(
+      document.documentElement.lang || "en-CA",
+      { style: "currency", currency: "CAD" },
+    );
+
+    let PALETTE = [];
+    function applyTheme() {
+      const cssVars = getComputedStyle(document.documentElement);
+      PALETTE = cssVars.getPropertyValue("--chart-palette").trim().split(/\s+/);
+      Chart.defaults.color = cssVars.getPropertyValue("--muted").trim();
+      Chart.defaults.borderColor = cssVars.getPropertyValue("--chart-grid").trim();
+      Chart.defaults.font.family = cssVars.getPropertyValue("--sans").trim();
+    }
+    applyTheme();
+
+    const charts = {};
+    function showChart(id, config) {
+      if (charts[id]) charts[id].destroy();
+      charts[id] = new Chart(document.getElementById(id), config);
+      return charts[id];
+    }
+
+    // HTML legends: top N on the right, one column, wrapping text.
+    const LEGEND_MAX = 6;
+    const MORE_LABEL = "{{ _('+%(n)s more', n='%s') }}";
+
+    function renderLegend(ulId, items) {
+      const shown = items.length > LEGEND_MAX
+        ? [...items].sort((a, b) => b.value - a.value).slice(0, LEGEND_MAX)
+        : items;
+      const rest = items.length - shown.length;
+      const ul = document.getElementById(ulId);
+      ul.hidden = items.length === 0;
+      ul.replaceChildren(...shown.map(({ label, color, toggle }) => {
+        const li = document.createElement("li");
+        const btn = document.createElement("button");
+        btn.type = "button";
+        const sw = document.createElement("i");
+        sw.className = "swatch";
+        sw.style.background = color;
+        const span = document.createElement("span");
+        span.textContent = label;
+        btn.append(sw, span);
+        btn.addEventListener("click", () => {
+          toggle();
+          btn.classList.toggle("hidden");
+        });
+        li.append(btn);
+        return li;
+      }));
+      if (rest > 0) {
+        const more = document.createElement("li");
+        more.className = "legend-more";
+        more.textContent = MORE_LABEL.replace("%s", rest);
+        ul.append(more);
+      }
+    }
+
+    function renderLineLegend(chart, ulId) {
+      const datasets = chart.data.datasets;
+      renderLegend(ulId, datasets.length > 1 ? datasets.map((d, i) => ({
+        label: d.label,
+        color: d.borderColor,
+        value: d.data.reduce((a, b) => a + (b || 0), 0),
+        toggle: () => {
+          chart.setDatasetVisibility(i, !chart.isDatasetVisible(i));
+          chart.update();
+        },
+      })) : []);
+    }
+
+    function renderDonutLegend(chart, ulId) {
+      const colors = chart.data.datasets[0].backgroundColor;
+      renderLegend(ulId, chart.data.labels.map((label, i) => ({
+        label: label,
+        color: colors[i],
+        value: chart.data.datasets[0].data[i] || 0,
+        toggle: () => {
+          chart.toggleDataVisibility(i);
+          chart.update();
+        },
+      })));
+    }
+
+    function lineConfig(labels, series, fill) {
+      return {
+        type: "line",
+        data: {
+          labels: labels,
+          datasets: series.map((s, i) => ({
+            label: SERIES_LABELS[s.label] || String(s.label),
+            data: s.values,
+            borderColor: PALETTE[i % PALETTE.length],
+            backgroundColor: PALETTE[i % PALETTE.length] + (fill ? "33" : ""),
+            fill: fill,
+            tension: 0.25,
+          })),
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: { display: false },
+            tooltip: {
+              callbacks: {
+                label: (c) => `${c.dataset.label}: ${fmt.format(c.parsed.y)}`,
+              },
+            },
+          },
+          scales: {
+            x: { ticks: { autoSkipPadding: 15, maxRotation: 0 } },
+            y: {
+              beginAtZero: true,
+              ticks: { callback: (v) => fmt.format(v) },
+            },
+          },
+        },
+      };
+    }
+
+    function doughnutConfig(data) {
+      return {
+        type: "doughnut",
+        data: {
+          labels: data.categories.map((c) => c.name),
+          datasets: [{
+            data: data.categories.map((c) => c.value),
+            backgroundColor: data.categories.map((_, i) =>
+              PALETTE[i % PALETTE.length]),
+            borderWidth: 0,
+          }],
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: { display: false },
+            tooltip: {
+              callbacks: {
+                label: (c) => {
+                  const total = c.dataset.data.reduce((a, b) => a + b, 0);
+                  const pct = total ? Math.round((c.parsed / total) * 100) : 0;
+                  return `${c.label}: ${fmt.format(c.parsed)} (${pct}%)`;
+                },
+              },
+            },
+          },
+        },
+      };
+    }
+
+    function merchantsConfig(data) {
+      return {
+        type: "bar",
+        data: {
+          labels: data.merchants.map((m) => m.name),
+          datasets: [{
+            data: data.merchants.map((m) => m.value),
+            backgroundColor: PALETTE[0],
+          }],
+        },
+        options: {
+          indexAxis: "y",
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: { display: false },
+            tooltip: {
+              callbacks: { label: (c) => fmt.format(c.parsed.x) },
+            },
+          },
+          scales: {
+            x: {
+              beginAtZero: true,
+              ticks: { callback: (v) => fmt.format(v) },
+            },
+            y: {},
+          },
+        },
+      };
+    }
+
+    async function loadCharts() {
+      const form = document.getElementById("filter-form");
+      const params = new URLSearchParams(new FormData(form));
+      let res;
+      try {
+        res = await fetch(`/charts/data?${params}`);
+      } catch {
+        return;
+      }
+      if (res.status === 401) {
+        window.location.reload();
+        return;
+      }
+      if (!res.ok) return;
+      const data = await res.json();
+      const empty = data.labels.length === 0;
+      document.getElementById("charts-empty").hidden = !empty;
+      document.getElementById("chart-grid").hidden = empty;
+      if (empty) return;
+
+      renderLineLegend(showChart("chart-spend", lineConfig(
+        data.labels, data.spend_series, data.spend_series.length === 1,
+      )), "legend-spend");
+      renderLineLegend(
+        showChart("chart-flow", lineConfig(data.labels, data.flow_series, false)),
+        "legend-flow",
+      );
+
+      document.getElementById("tags-card").hidden = data.tags.length === 0;
+      if (data.tags.length) {
+        renderLineLegend(
+          showChart("chart-tags", lineConfig(data.labels, data.tags, false)),
+          "legend-tags",
+        );
+      }
+      document.getElementById("cats-card").hidden = data.categories.length === 0;
+      if (data.categories.length) {
+        renderDonutLegend(
+          showChart("chart-categories", doughnutConfig(data)),
+          "legend-categories",
+        );
+      }
+      document.getElementById("merch-card").hidden = data.merchants.length === 0;
+      if (data.merchants.length) {
+        showChart("chart-merchants", merchantsConfig(data));
+      }
+    }
+
+    let reloadTimer;
+    function scheduleLoad() {
+      clearTimeout(reloadTimer);
+      reloadTimer = setTimeout(loadCharts, 250);
+    }
+
+    document.addEventListener("change", (ev) => {
+      if (ev.target.closest("#filter-form")) scheduleLoad();
+    });
+    document.addEventListener("input", (ev) => {
+      if (ev.target.matches("#filter-form input[name='q']")) scheduleLoad();
+    });
+    document.addEventListener("click", (ev) => {
+      if (ev.target.closest("#clear-filters-btn")) scheduleLoad();
+    });
+
+    // Both themes live in the CSS; re-read the vars and repaint on switch.
+    matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => {
+      applyTheme();
+      loadCharts();
+    });
+
+    loadCharts();
+  </script>
+{% endblock %}
