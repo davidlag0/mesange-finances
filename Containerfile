@@ -1,7 +1,7 @@
 # --- Stage 1: Build virtualenv ---
-FROM python:3.15-slim AS builder
+FROM python:3.15-slim@sha256:b70a7fb3e60ceaf202ec9643be7d05cfddd334840ec58c54cda64242d743e41d AS builder
 
-COPY --from=ghcr.io/astral-sh/uv:latest /uv /uvx /bin/
+COPY --from=ghcr.io/astral-sh/uv:latest@sha256:8378047194bd6f361220fb1a9af9cebb3f348ae967f2c7d5997d47fc3dd64fe9 /uv /uvx /bin/
 
 WORKDIR /app
 
@@ -13,7 +13,7 @@ RUN uv sync --frozen --no-dev \
  && /app/.venv/bin/pybabel compile -d app/translations
 
 # --- Stage 2: Final minimal runtime ---
-FROM python:3.15-slim
+FROM python:3.15-slim@sha256:b70a7fb3e60ceaf202ec9643be7d05cfddd334840ec58c54cda64242d743e41d
 
 # Upgrade base OS packages and remove system pip/setuptools build metadata
 RUN apt-get update \
