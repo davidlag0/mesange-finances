@@ -1,4 +1,4 @@
-name: Build and promote image
+name: Build and push image
 
 on:
   push:
@@ -22,15 +22,15 @@ jobs:
       id-token: write
       attestations: write
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: actions/checkout@v7
 
       - name: Determine image tag
         id: meta
         run: echo "tag=sha-${GITHUB_SHA::7}" >> "$GITHUB_OUTPUT"
 
-      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4
+      - uses: docker/setup-buildx-action@v3
 
-      - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4
+      - uses: docker/login-action@v3
         with:
           registry: ghcr.io
           username: ${{ github.actor }}
@@ -38,7 +38,7 @@ jobs:
 
       - name: Build and push image
         id: build
-        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7
+        uses: docker/build-push-action@v6
         with:
           context: .
           file: Containerfile
@@ -48,7 +48,7 @@ jobs:
           cache-to: type=gha,mode=max
 
       - name: Scan image for vulnerabilities
-        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        uses: aquasecurity/trivy-action@v0.36.0
         with:
           image-ref: ghcr.io/${{ github.repository }}@${{ steps.build.outputs.digest }}
           format: table
@@ -57,81 +57,8 @@ jobs:
           exit-code: "1"
 
       - name: Attest build provenance
-        uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4
+        uses: actions/attest-build-provenance@v2
         with:
           subject-name: ghcr.io/${{ github.repository }}
           subject-digest: ${{ steps.build.outputs.digest }}
           push-to-registry: true
-
-      - name: Checkout GitOps repository
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
-        with:
-          repository: davidlag0/mesange-finances-gitops
-          token: ${{ secrets.GITOPS_TOKEN }}
-          path: gitops
-
-      - name: Deploy immutable digest to dev
-        working-directory: gitops
-        env:
-          IMAGE_TAG: ${{ steps.meta.outputs.tag }}
-          IMAGE_DIGEST: ${{ steps.build.outputs.digest }}
-        run: |
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          python3 -c '
-          import os, pathlib, textwrap
-          content = textwrap.dedent(f"""\
-              apiVersion: kustomize.config.k8s.io/v1beta1
-              kind: Kustomization
-              resources:
-                - ../../base
-              images:
-                - name: ghcr.io/davidlag0/mesange-finances
-                  newTag: {os.environ["IMAGE_TAG"]}
-                  digest: {os.environ["IMAGE_DIGEST"]}
-          """)
-          pathlib.Path("overlays/dev/kustomization.yaml").write_text(content)
-          '
-          if ! git diff --quiet overlays/dev/kustomization.yaml; then
-            git add overlays/dev/kustomization.yaml
-            git commit -m "chore(dev): deploy ${{ steps.meta.outputs.tag }}"
-            git pull --rebase origin main
-            git push origin main
-          fi
-
-      - name: Open or update prod promotion PR
-        working-directory: gitops
-        env:
-          GH_TOKEN: ${{ secrets.GITOPS_TOKEN }}
-          IMAGE_TAG: ${{ steps.meta.outputs.tag }}
-          IMAGE_DIGEST: ${{ steps.build.outputs.digest }}
-        run: |
-          git checkout -B promote-prod origin/main
-          python3 -c '
-          import os, pathlib, textwrap
-          content = textwrap.dedent(f"""\
-              apiVersion: kustomize.config.k8s.io/v1beta1
-              kind: Kustomization
-              resources:
-                - ../../base
-              images:
-                - name: ghcr.io/davidlag0/mesange-finances
-                  newTag: {os.environ["IMAGE_TAG"]}
-                  digest: {os.environ["IMAGE_DIGEST"]}
-          """)
-          pathlib.Path("overlays/prod/kustomization.yaml").write_text(content)
-          '
-          if git diff --quiet overlays/prod/kustomization.yaml; then
-            exit 0
-          fi
-          git add overlays/prod/kustomization.yaml
-          git commit -m "chore(prod): promote ${{ steps.meta.outputs.tag }}"
-          git push --force-with-lease origin promote-prod
-          if ! gh pr list --repo davidlag0/mesange-finances-gitops --head promote-prod --state open --json number -q '.[0].number' | grep -q .; then
-            gh pr create \
-              --repo davidlag0/mesange-finances-gitops \
-              --base main \
-              --head promote-prod \
-              --title "chore(prod): promote ${{ steps.meta.outputs.tag }}" \
-              --body "Promotes verified image \`${{ steps.meta.outputs.tag }}\` (\`${{ steps.build.outputs.digest }}\`) built from \`${{ github.sha }}\`."
-          fi
