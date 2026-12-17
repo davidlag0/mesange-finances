@@ -5,15 +5,26 @@
     "helpers:pinGitHubActionDigests",
     "docker:pinDigests"
   ],
+  "timezone": "America/Toronto",
+  "schedule": ["before 8am on monday"],
+  "prConcurrentLimit": 5,
   "packageRules": [
     {
-      "groupName": "github-actions",
-      "matchManagers": ["github-actions"]
+      "description": "Group all GitHub Actions SHA and tag updates into one weekly PR",
+      "matchManagers": ["github-actions"],
+      "groupName": "github-actions"
     },
     {
-      "groupName": "python-dev-dependencies",
+      "description": "Group minor/patch dev dependencies together",
       "matchManagers": ["pep621"],
-      "matchDepTypes": ["dependency-groups.dev"]
+      "matchDepTypes": ["dependency-groups.dev"],
+      "matchUpdateTypes": ["minor", "patch"],
+      "groupName": "python-dev-dependencies"
+    },
+    {
+      "description": "Group CSS tooling (prettier, stylelint)",
+      "matchManagers": ["npm"],
+      "groupName": "css-tooling"
     }
   ]
 }
