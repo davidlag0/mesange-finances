@@ -1,7 +1,9 @@
 import os
 from collections.abc import Awaitable, Callable
+from dataclasses import dataclass
+from datetime import date
 from pathlib import Path
-from typing import Annotated
+from typing import Annotated, Literal
 from urllib.parse import parse_qs, urlencode
 
 import duckdb
@@ -16,9 +18,28 @@ from pyarrow import ArrowException
 from python_calamine import CalamineError
 
 from app.auth import AdminUser, CurrentUser, User, resolve_user_from_request
+from app.budget import (
+    Action,
+    BudgetView,
+    Txn,
+    apply_decision,
+    build_budget_view,
+    empty_budget_view,
+    explain,
+    load_txns,
+    recent_report,
+    sparkline,
+)
 from app.db import (
+    BudgetSettings,
+    get_budget_breaks,
+    get_budget_ignored_categories,
+    get_budget_series,
+    get_budget_settings,
     get_hidden_categories,
     get_locale_pref,
+    set_budget_ignored_categories,
+    set_budget_settings,
     set_hidden_categories,
     set_locale_pref,
 )
@@ -70,6 +91,7 @@ templates = Jinja2Templates(
 templates.env.add_extension(_I18nExtension)
 templates.env.filters["cad"] = format_cad
 templates.env.filters["fmt_int"] = format_int
+templates.env.filters["sparkline"] = sparkline
 app.mount("/static", StaticFiles(directory=str(STATIC_DIR)), name="static")
 FAVICON_PATH = STATIC_DIR / "favicon.ico"
 
@@ -123,6 +145,16 @@ def _parse_str_list(values: list[str] | None) -> list[str]:
         if item:
             result.append(item)
     return result
+
+
+def _parse_date(raw: str) -> date | None:
+    clean = raw.strip()
+    if not clean:
+        return None
+    try:
+        return date.fromisoformat(clean)
+    except ValueError:
+        return None
 
 
 @app.get("/healthz")
@@ -351,6 +383,77 @@ def bilans_data(
     )
 
 
+@dataclass(frozen=True)
+class BudgetInputs:
+    txns: list[Txn]
+    hidden: list[str]
+    ignored: list[str]
+    settings: BudgetSettings
+
+
+def _budget_inputs(apply_until: bool = True) -> BudgetInputs:
+    settings = get_budget_settings(APP_DB)
+    hidden = get_hidden_categories(APP_DB)
+    ignored = get_budget_ignored_categories(APP_DB)
+    txns = load_txns(
+        RECORDS_PARQUET,
+        hidden,
+        ignored,
+        settings.until if apply_until else None,
+    )
+    return BudgetInputs(txns, hidden, ignored, settings)
+
+
+def _budget_view(
+    decision: tuple[str, Action, str] | None = None,
+) -> tuple[BudgetView, str | None]:
+    """Build the budget view, optionally applying one (key, action, note) first."""
+    today = date.today()
+    try:
+        inputs = _budget_inputs()
+        if decision is not None:
+            key, action, note = decision
+            apply_decision(
+                APP_DB, inputs.txns, key, action, note, today, inputs.settings
+            )
+        view = build_budget_view(
+            inputs.txns,
+            get_budget_series(APP_DB),
+            get_budget_breaks(APP_DB),
+            today,
+            inputs.settings,
+        )
+        return view, None
+    except (duckdb.Error, OSError) as exc:
+        return empty_budget_view(), _("Query failed: %(error)s") % {"error": exc}
+
+
+@app.get("/budget", response_class=HTMLResponse)
+def budget_page(request: Request, user: CurrentUser) -> HTMLResponse:
+    view, error = _budget_view()
+    return templates.TemplateResponse(
+        request=request,
+        name="budget.html",
+        context={**view, "user": user, "active_nav": "budget", "error": error},
+    )
+
+
+@app.post("/budget/decision", response_class=HTMLResponse)
+def budget_decision(
+    request: Request,
+    user: AdminUser,
+    key: Annotated[str, Form()],
+    action: Annotated[Action, Form()],
+    note: Annotated[str, Form()] = "",
+) -> HTMLResponse:
+    view, error = _budget_view((key, action, note))
+    return templates.TemplateResponse(
+        request=request,
+        name="partials/budget_review.html",
+        context={**view, "user": user, "review_error": error},
+    )
+
+
 @app.get("/profile", response_class=HTMLResponse)
 def profile_page(
     request: Request,
@@ -380,34 +483,61 @@ def update_profile_preferences(
     return RedirectResponse(url="/profile?saved=1", status_code=303)
 
 
+ADMIN_TABS = ("data", "categories", "recurring", "diagnostics")
+
+
 def _admin_context(
     user: User,
     message: str | None,
     error: str | None,
     hidden_message: str | None = None,
+    budget_message: str | None = None,
+    ignored_message: str | None = None,
+    tab: str = "data",
 ) -> dict[str, object]:
-    return {
+    active_tab = tab if tab in ADMIN_TABS else "data"
+    context: dict[str, object] = {
         "user": user,
         "active_nav": "admin",
+        "active_tab": active_tab,
         "message": message,
         "error": error,
         "hidden_message": hidden_message,
-        "all_categories": list_categories(RECORDS_PARQUET),
-        "hidden_categories": set(get_hidden_categories(APP_DB)),
+        "budget_message": budget_message,
+        "ignored_message": ignored_message,
     }
+    if active_tab == "categories":
+        context["all_categories"] = list_categories(RECORDS_PARQUET)
+        context["hidden_categories"] = set(get_hidden_categories(APP_DB))
+        context["budget_ignored"] = set(get_budget_ignored_categories(APP_DB))
+    elif active_tab == "recurring":
+        settings = get_budget_settings(APP_DB)
+        view, review_error = _budget_view()
+        context.update(view)
+        context["review_error"] = review_error
+        context["budget_until"] = settings.until.isoformat() if settings.until else ""
+        context["budget_grace_cycles"] = settings.grace_cycles
+    return context
 
 
 @app.get("/admin", response_class=HTMLResponse)
 def admin_page(
     request: Request,
     user: AdminUser,
+    tab: Annotated[str, Query()] = "data",
     hidden_saved: Annotated[bool, Query()] = False,
+    budget_saved: Annotated[bool, Query()] = False,
+    ignored_saved: Annotated[bool, Query()] = False,
 ) -> HTMLResponse:
     hidden_message = _("Hidden categories saved.") if hidden_saved else None
+    budget_message = _("Budget settings saved.") if budget_saved else None
+    ignored_message = _("Budget-ignored categories saved.") if ignored_saved else None
     return templates.TemplateResponse(
         request=request,
         name="admin.html",
-        context=_admin_context(user, None, None, hidden_message),
+        context=_admin_context(
+            user, None, None, hidden_message, budget_message, ignored_message, tab
+        ),
     )
 
 
@@ -419,8 +549,70 @@ def update_hidden_categories(
     _ = user
     set_hidden_categories(APP_DB, hidden_categories or [])
     return RedirectResponse(
-        url="/admin?hidden_saved=1#hidden-categories",
+        url="/admin?tab=categories&hidden_saved=1",
         status_code=303,
+    )
+
+
+@app.post("/admin/budget-settings")
+def update_budget_settings(
+    user: AdminUser,
+    until: Annotated[str, Form()] = "",
+    grace_cycles: Annotated[int, Form(ge=1, le=12)] = 1,
+) -> RedirectResponse:
+    _ = user
+    set_budget_settings(APP_DB, _parse_date(until), grace_cycles)
+    return RedirectResponse(
+        url="/admin?tab=recurring&budget_saved=1",
+        status_code=303,
+    )
+
+
+@app.post("/admin/budget-ignored-categories")
+def update_budget_ignored_categories(
+    user: AdminUser,
+    ignored_categories: Annotated[list[str] | None, Form()] = None,
+) -> RedirectResponse:
+    _ = user
+    set_budget_ignored_categories(APP_DB, ignored_categories or [])
+    return RedirectResponse(
+        url="/admin?tab=categories&ignored_saved=1",
+        status_code=303,
+    )
+
+
+@app.get("/admin/budget-debug", response_class=HTMLResponse)
+def budget_debug_report(
+    request: Request,
+    user: AdminUser,
+    q: Annotated[str | None, Query()] = None,
+    recent: Annotated[Literal["income", "expense"] | None, Query()] = None,
+) -> HTMLResponse:
+    _ = user
+    today = date.today()
+    try:
+        if recent is not None:
+            # Show rows beyond the cutoff too, so renamed or late rows are visible.
+            inputs = _budget_inputs(apply_until=False)
+            report = recent_report(inputs.txns, recent, inputs.settings)
+        elif q and len(q.strip()) >= 2:
+            inputs = _budget_inputs()
+            report = explain(
+                inputs.txns,
+                q,
+                today,
+                inputs.hidden,
+                inputs.ignored,
+                inputs.settings,
+            )
+        else:
+            report = "Type at least 2 characters."
+    except (duckdb.Error, OSError) as exc:
+        report = f"Query failed: {exc}"
+    return templates.TemplateResponse(
+        request=request,
+        name="partials/budget_debug_result.html",
+        context={"report": report},
     )
 
 
