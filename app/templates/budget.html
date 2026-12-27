@@ -1,0 +1,11 @@
+{% extends "base.html" %}
+{% block content %}
+  <h2 class="section-title">{{ _("Budget") }}</h2>
+  <p class="section-note">
+    {{ _("Your confirmed recurring expenses and income. New candidates and changes are reviewed in Admin.") }}
+  </p>
+  {% if error %}<p class="msg-err" role="alert">{{ error }}</p>{% endif %}
+  <section id="budget-container" aria-live="polite">
+    {% include "partials/budget_body.html" %}
+  </section>
+{% endblock %}

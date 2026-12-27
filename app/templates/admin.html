@@ -1,48 +1,147 @@
 {% extends "base.html" %}
 {% block content %}
+  {% set admin_url = url_for('admin_page').path %}
   <h2 class="section-title">{{ _("Administration") }}</h2>
-  <p class="section-note">{{ _("Upload a new spreadsheet to refresh the ledger dataset.") }}</p>
-  <form action="{{ url_for('upload_xlsx').path }}"
-        method="post"
-        enctype="multipart/form-data"
-        class="upload-bar">
-    <label class="field-label">
-      {{ _("Spreadsheet (.xlsm / .xlsx)") }}
-      <input type="file" name="file" accept=".xlsx,.xlsm,.xlsb,.xls,.ods" required />
-    </label>
-    <label class="field-label">
-      {{ _("Sheet name (optional)") }}
-      <input type="text"
-             name="sheet_name"
-             placeholder="{{ _('Default: Données') }}" />
-    </label>
-    <button type="submit">{{ _("Upload & Update") }}</button>
-  </form>
-  {% if message %}<p class="msg-ok" role="status">{{ message }}</p>{% endif %}
-  {% if error %}<p class="msg-err" role="alert">{{ error }}</p>{% endif %}
-  <h3 id="hidden-categories" class="section-title">{{ _("Hidden categories") }}</h3>
-  <p class="section-note">
-    {{ _("Transactions in hidden categories are excluded from the ledger, charts, totals, and filters.") }}
-  </p>
-  {% if hidden_message %}
-    <p class="msg-ok" role="status">{{ hidden_message }}</p>
-  {% endif %}
-  {% if all_categories %}
-    <form action="{{ url_for('update_hidden_categories').path }}" method="post">
-      <div class="radio-group">
-        {% for c in all_categories %}
-          <label class="dd-option">
-            <input type="checkbox"
-                   name="hidden_categories"
-                   value="{{ c }}"
-                   {% if c in hidden_categories %}checked{% endif %} />
-            <span>{{ c }}</span>
-          </label>
-        {% endfor %}
-      </div>
-      <button type="submit">{{ _("Save hidden categories") }}</button>
+  <nav class="tabs" aria-label="{{ _('Administration sections') }}">
+    <a href="{{ admin_url }}?tab=data"
+       class="tab-link{% if active_tab == 'data' %} is-active{% endif %}"
+       {% if active_tab == 'data' %}aria-current="page"{% endif %}>{{ _("Data") }}</a>
+    <a href="{{ admin_url }}?tab=categories"
+       class="tab-link{% if active_tab == 'categories' %} is-active{% endif %}"
+       {% if active_tab == 'categories' %}aria-current="page"{% endif %}>{{ _("Categories") }}</a>
+    <a href="{{ admin_url }}?tab=recurring"
+       class="tab-link{% if active_tab == 'recurring' %} is-active{% endif %}"
+       {% if active_tab == 'recurring' %}aria-current="page"{% endif %}>{{ _("Recurring") }}</a>
+    <a href="{{ admin_url }}?tab=diagnostics"
+       class="tab-link{% if active_tab == 'diagnostics' %} is-active{% endif %}"
+       {% if active_tab == 'diagnostics' %}aria-current="page"{% endif %}>{{ _("Diagnostics") }}</a>
+  </nav>
+  {% if active_tab == "data" %}
+    <p class="section-note">{{ _("Upload a new spreadsheet to refresh the ledger dataset.") }}</p>
+    <form action="{{ url_for('upload_xlsx').path }}"
+          method="post"
+          enctype="multipart/form-data"
+          class="upload-bar">
+      <label class="field-label">
+        {{ _("Spreadsheet (.xlsm / .xlsx)") }}
+        <input type="file" name="file" accept=".xlsx,.xlsm,.xlsb,.xls,.ods" required />
+      </label>
+      <label class="field-label">
+        {{ _("Sheet name (optional)") }}
+        <input type="text"
+               name="sheet_name"
+               placeholder="{{ _('Default: Données') }}" />
+      </label>
+      <button type="submit">{{ _("Upload & Update") }}</button>
     </form>
-  {% else %}
-    <p class="section-note">{{ _("No categories yet — upload a spreadsheet first.") }}</p>
+    {% if message %}<p class="msg-ok" role="status">{{ message }}</p>{% endif %}
+    {% if error %}<p class="msg-err" role="alert">{{ error }}</p>{% endif %}
+  {% elif active_tab == "categories" %}
+    <h3 class="section-title">{{ _("Hidden categories") }}</h3>
+    <p class="section-note">
+      {{ _("Transactions in hidden categories are excluded from the ledger, charts, totals, and filters.") }}
+    </p>
+    {% if hidden_message %}
+      <p class="msg-ok" role="status">{{ hidden_message }}</p>
+    {% endif %}
+    {% if all_categories %}
+      <form action="{{ url_for('update_hidden_categories').path }}" method="post">
+        <div class="radio-group">
+          {% for c in all_categories %}
+            <label class="dd-option">
+              <input type="checkbox"
+                     name="hidden_categories"
+                     value="{{ c }}"
+                     {% if c in hidden_categories %}checked{% endif %} />
+              <span>{{ c }}</span>
+            </label>
+          {% endfor %}
+        </div>
+        <button type="submit">{{ _("Save hidden categories") }}</button>
+      </form>
+    {% else %}
+      <p class="section-note">{{ _("No categories yet — upload a spreadsheet first.") }}</p>
+    {% endif %}
+    <h3 class="section-title">{{ _("Budget-ignored categories") }}</h3>
+    <p class="section-note">
+      {{ _("Transactions in these categories are left out of the Budget page only (for example, monthly bank interest). The ledger, charts and totals still include them.") }}
+    </p>
+    {% if ignored_message %}
+      <p class="msg-ok" role="status">{{ ignored_message }}</p>
+    {% endif %}
+    {% if all_categories %}
+      <form action="{{ url_for('update_budget_ignored_categories').path }}"
+            method="post">
+        <div class="radio-group">
+          {% for c in all_categories %}
+            <label class="dd-option">
+              <input type="checkbox"
+                     name="ignored_categories"
+                     value="{{ c }}"
+                     {% if c in budget_ignored %}checked{% endif %} />
+              <span>{{ c }}</span>
+            </label>
+          {% endfor %}
+        </div>
+        <button type="submit">{{ _("Save budget-ignored categories") }}</button>
+      </form>
+    {% else %}
+      <p class="section-note">{{ _("No categories yet — upload a spreadsheet first.") }}</p>
+    {% endif %}
+  {% elif active_tab == "recurring" %}
+    <h3 class="section-title">{{ _("Budget settings") }}</h3>
+    <p class="section-note">
+      {{ _("Set the date your data is complete until. The budget ignores later transactions and treats recurring items as current as of that date. Leave it empty to use the latest date in the ledger.") }}
+    </p>
+    {% if budget_message %}
+      <p class="msg-ok" role="status">{{ budget_message }}</p>
+    {% endif %}
+    <form action="{{ url_for('update_budget_settings').path }}"
+          method="post"
+          class="upload-bar">
+      <label class="field-label">
+        {{ _("Data complete until") }}
+        <input type="date" name="until" value="{{ budget_until }}" />
+      </label>
+      <label class="field-label">
+        {{ _("A series ends after this many missed cycles") }}
+        <input type="number"
+               name="grace_cycles"
+               min="1"
+               max="12"
+               value="{{ budget_grace_cycles }}" />
+      </label>
+      <button type="submit">{{ _("Save budget settings") }}</button>
+    </form>
+    <section id="review-container" aria-live="polite">
+      {% include "partials/budget_review.html" %}
+    </section>
+  {% elif active_tab == "diagnostics" %}
+    <p class="section-note">
+      {{ _("Type part of a name to see why it was or was not detected as recurring, or list the latest rows to check how recent transactions are named.") }}
+    </p>
+    <form class="upload-bar"
+          hx-get="{{ url_for('budget_debug_report').path }}"
+          hx-target="#budget-debug-result"
+          hx-swap="innerHTML">
+      <label class="field-label">
+        {{ _("Name contains") }}
+        <input type="search" name="q" minlength="2" required />
+      </label>
+      <button type="submit">{{ _("Explain") }}</button>
+      <button type="button"
+              class="secondary"
+              hx-get="{{ url_for('budget_debug_report').path }}"
+              hx-vals='{"recent": "income"}'
+              hx-target="#budget-debug-result"
+              hx-swap="innerHTML">{{ _("Latest income") }}</button>
+      <button type="button"
+              class="secondary"
+              hx-get="{{ url_for('budget_debug_report').path }}"
+              hx-vals='{"recent": "expense"}'
+              hx-target="#budget-debug-result"
+              hx-swap="innerHTML">{{ _("Latest expenses") }}</button>
+    </form>
+    <div id="budget-debug-result" aria-live="polite"></div>
   {% endif %}
 {% endblock %}

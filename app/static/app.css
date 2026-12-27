@@ -246,7 +246,8 @@
     cursor: pointer;
   }
 
-  button[type="submit"] {
+  button[type="submit"],
+  button.primary {
     background: var(--ink);
     color: var(--paper);
     border: 0;
@@ -256,7 +257,8 @@
     font-size: 0.875rem;
   }
 
-  button[type="submit"]:hover {
+  button[type="submit"]:hover,
+  button.primary:hover {
     background: var(--accent);
     color: var(--raise);
   }
@@ -745,6 +747,14 @@
     font-variant-numeric: tabular-nums lining-nums;
   }
 
+  .kpi-value.is-pos {
+    color: var(--pos);
+  }
+
+  .kpi-value.is-neg {
+    color: var(--err);
+  }
+
   .kpi-delta {
     font-size: 0.8rem;
     color: var(--muted);
@@ -822,7 +832,8 @@
     padding: 0.2rem 0.45rem;
   }
 
-  .bilan-table {
+  .bilan-table,
+  .budget-table {
     table-layout: auto;
   }
 
@@ -833,6 +844,195 @@
 
   .bilan-table th.sortable:hover {
     color: var(--ink);
+  }
+
+  /* Budget */
+  .spark {
+    display: inline-block;
+    width: 96px;
+    height: 24px;
+    vertical-align: middle;
+    color: var(--accent);
+    stroke-width: 1.5;
+    stroke-linejoin: round;
+    stroke-linecap: round;
+  }
+
+  .budget-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 0.25rem 1rem;
+  }
+
+  .budget-actions .primary {
+    padding: 0.3rem 0.75rem;
+  }
+
+  .budget-table tbody tr.drift-row td,
+  .budget-table tbody tr.drift-row:hover td {
+    background: color-mix(in srgb, var(--err) 8%, transparent);
+  }
+
+  .drift-box {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem 1rem;
+    font-size: 0.9rem;
+  }
+
+  .drift-box strong {
+    color: var(--err);
+  }
+
+  .drift-box input[type="text"] {
+    flex: 1 1 14rem;
+  }
+
+  .break-notes {
+    margin: 0.35rem 0 0;
+    padding-left: 1rem;
+    font-size: 0.8rem;
+    color: var(--muted);
+  }
+
+  .budget-list {
+    margin: 0 0 1rem;
+    padding: 0;
+    list-style: none;
+    border-top: 1px solid var(--rule);
+  }
+
+  .budget-list li {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    flex-wrap: wrap;
+    padding: 0.55rem 0;
+    border-bottom: 1px solid var(--rule);
+  }
+
+  .dismissed {
+    margin-top: 2rem;
+  }
+
+  .dismissed summary {
+    cursor: pointer;
+    color: var(--muted);
+    font-size: 0.9rem;
+  }
+
+  .dismissed summary:hover {
+    color: var(--ink);
+  }
+
+  .dismissed .budget-list {
+    margin-top: 0.75rem;
+  }
+
+  /* Admin: budget settings and diagnostics */
+  input[type="date"],
+  input[type="number"] {
+    font: inherit;
+    color: var(--ink);
+    background: transparent;
+    border: 0;
+    border-bottom: 1px solid var(--rule-strong);
+    border-radius: 0;
+    padding: 0.35rem 0;
+    min-width: 9rem;
+  }
+
+  input[type="number"] {
+    min-width: 0;
+    width: 6rem;
+  }
+
+  input[type="date"]:focus,
+  input[type="number"]:focus {
+    outline: none;
+    border-bottom-color: var(--accent);
+    box-shadow: 0 1px 0 var(--accent);
+  }
+
+  .debug-output {
+    margin: 1rem 0 0;
+    padding: 0.85rem 1rem;
+    background: var(--raise);
+    border: 1px solid var(--rule);
+    border-radius: 4px;
+    font-size: 0.8rem;
+    line-height: 1.45;
+    overflow-x: auto;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+  }
+
+  /* Admin tabs */
+  .tabs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.25rem 1.5rem;
+    margin: 1.5rem 0 0;
+    border-bottom: 1px solid var(--rule);
+  }
+
+  .tab-link {
+    color: var(--muted);
+    text-decoration: none;
+    font-size: 0.9rem;
+    padding: 0.5rem 0;
+    margin-bottom: -1px;
+    border-bottom: 2px solid transparent;
+  }
+
+  .tab-link:hover {
+    color: var(--ink);
+  }
+
+  .tab-link.is-active {
+    color: var(--ink);
+    font-weight: 500;
+    border-bottom-color: var(--accent);
+  }
+
+  .budget-table tfoot td {
+    font-weight: 600;
+    border-top: 1px solid var(--ink);
+    border-bottom: 0;
+  }
+
+  .drift-tag {
+    margin-left: 0.5rem;
+    padding: 0 0.4rem;
+    border-radius: 2px;
+    font-size: 0.7rem;
+    font-weight: 500;
+    color: var(--err);
+    background: color-mix(in srgb, var(--err) 10%, transparent);
+    white-space: nowrap;
+  }
+
+  .drift-list {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+    margin-bottom: 1rem;
+  }
+
+  .drift-list .drift-box {
+    padding: 0.65rem 0.85rem;
+    border: 1px solid color-mix(in srgb, var(--err) 40%, transparent);
+    border-left: 3px solid var(--err);
+    border-radius: 4px;
+    background: color-mix(in srgb, var(--err) 8%, transparent);
+  }
+
+  .drift-name {
+    font-weight: 600;
   }
 
   @media (width <= 600px) {
@@ -961,34 +1161,40 @@
       border: 0;
     }
 
-    /* Keep Bilans performance table as a scrollable table on mobile */
-    .table-wrap:has(.bilan-table) {
+    /* Keep Bilans and Budget tables as scrollable tables on mobile */
+    .table-wrap:has(.bilan-table, .budget-table) {
       overflow-x: auto;
     }
 
-    .bilan-table {
+    .bilan-table,
+    .budget-table {
       display: table;
     }
 
-    .bilan-table thead {
+    .bilan-table thead,
+    .budget-table thead {
       display: table-header-group;
     }
 
-    .bilan-table tbody {
+    .bilan-table tbody,
+    .budget-table tbody {
       display: table-row-group;
     }
 
-    .bilan-table tbody tr {
+    .bilan-table tbody tr,
+    .budget-table tbody tr {
       display: table-row;
     }
 
-    .bilan-table tbody td {
+    .bilan-table tbody td,
+    .budget-table tbody td {
       display: table-cell;
       padding: 0.65rem 0.75rem 0.65rem 0;
       border-bottom: 1px solid var(--rule);
     }
 
-    .bilan-table tbody td.num {
+    .bilan-table tbody td.num,
+    .budget-table tbody td.num {
       padding-right: 0;
     }
 

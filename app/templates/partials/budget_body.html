@@ -1,0 +1,124 @@
+{% macro cadence_label(name) -%}
+  {%- if name == "biweekly" -%}
+    {{ _("Biweekly") }}
+  {%- elif name == "monthly" -%}
+    {{ _("Monthly") }}
+  {%- elif name == "quarterly" -%}
+    {{ _("Quarterly") }}
+  {%- elif name == "semiannual" -%}
+    {{ _("Semi-annual") }}
+  {%- else -%}
+    {{ _("Annual") }}
+  {%- endif -%}
+{%- endmacro %}
+{% macro series_table(items, monthly_total) %}
+  <div class="table-wrap">
+    <table class="budget-table">
+      <thead>
+        <tr>
+          <th>{{ _("Name") }}</th>
+          <th>{{ _("Category") }}</th>
+          <th>{{ _("Cadence") }}</th>
+          <th class="num">{{ _("Amount") }}</th>
+          <th class="num">{{ _("Payments per year") }}</th>
+          <th class="num">{{ _("Per year") }}</th>
+          <th class="num">{{ _("Per month") }}</th>
+          <th>{{ _("Next expected") }}</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for i in items %}
+          <tr>
+            <td>
+              {{ i.name }}
+              {% if i.drift_amount or i.drift_cadence %}
+                <span class="drift-tag">{{ _("change to review") }}</span>
+              {% endif %}
+              {% if i.breaks %}
+                <ul class="break-notes">
+                  {% for b in i.breaks %}
+                    <li>
+                      {{ b.noted_on }}:
+                      {% if b.old_amount is not none and b.new_amount is not none and b.old_amount != b.new_amount %}
+                        {{ b.old_amount|cad }} → {{ b.new_amount|cad }}
+                      {% endif %}
+                      {% if b.old_cadence and b.new_cadence and b.old_cadence != b.new_cadence %}
+                        {{ cadence_label(b.old_cadence) }} → {{ cadence_label(b.new_cadence) }}
+                      {% endif %}
+                      {% if b.note %}— {{ b.note }}{% endif %}
+                    </li>
+                  {% endfor %}
+                </ul>
+              {% endif %}
+            </td>
+            <td>{{ i.category }}</td>
+            <td class="nowrap">{{ cadence_label(i.cadence) }}</td>
+            <td class="num">{{ i.baseline_amount|cad }}</td>
+            <td class="num">{{ i.per_year }}</td>
+            <td class="num">{{ i.yearly|cad }}</td>
+            <td class="num">{{ i.monthly|cad }}</td>
+            <td class="nowrap">{{ i.expected_next.isoformat() }}</td>
+          </tr>
+        {% endfor %}
+      </tbody>
+      <tfoot>
+        <tr>
+          <td colspan="5">{{ _("Total") }}</td>
+          <td class="num">{{ items|sum(attribute="yearly")|cad }}</td>
+          <td class="num">{{ monthly_total|cad }}</td>
+          <td></td>
+        </tr>
+      </tfoot>
+    </table>
+  </div>
+{% endmacro %}
+{% set admin = user and user.is_admin %}
+{% if not has_data %}
+  <p class="section-note">{{ _("No data yet — upload a spreadsheet first.") }}</p>
+{% else %}
+  {% if as_of %}
+    <p class="section-note">{{ _("Considering transactions up to") }} {{ as_of.isoformat() }}.</p>
+  {% endif %}
+  <div class="kpi-strip">
+    <div class="kpi-card">
+      <span class="kpi-label">{{ _("Expenses per month") }}</span>
+      <span class="kpi-value">{{ monthly_expenses|cad }}</span>
+    </div>
+    <div class="kpi-card">
+      <span class="kpi-label">{{ _("Income per month") }}</span>
+      <span class="kpi-value">{{ monthly_income|cad }}</span>
+    </div>
+    <div class="kpi-card">
+      <span class="kpi-label">{{ _("Net per month") }}</span>
+      <span class="kpi-value {% if monthly_net > 0 %}is-pos{% elif monthly_net < 0 %}is-neg{% endif %}">{{ monthly_net|cad }}</span>
+    </div>
+  </div>
+  <p class="section-note">
+    {{ _("Each monthly figure is the confirmed amount × payments per year ÷ 12. The totals above are the sums of the monthly figures below.") }}
+  </p>
+  {% if drift_count %}
+    <p class="msg-err" role="status">
+      {{ _("Changes to review:") }} {{ drift_count }}
+      {% if admin %}
+        — <a href="{{ url_for('admin_page').path }}?tab=recurring">{{ _("Review in Admin") }}</a>
+      {% endif %}
+    </p>
+  {% endif %}
+  <h3 class="section-title">{{ _("Recurring expenses") }}</h3>
+  {% if expenses %}
+    {{ series_table(expenses, monthly_expenses) }}
+  {% else %}
+    <p class="section-note">{{ _("Nothing confirmed yet.") }}</p>
+  {% endif %}
+  <h3 class="section-title">{{ _("Recurring income") }}</h3>
+  {% if income %}
+    {{ series_table(income, monthly_income) }}
+  {% else %}
+    <p class="section-note">{{ _("Nothing confirmed yet.") }}</p>
+  {% endif %}
+  {% if admin and not expenses and not income %}
+    <p class="section-note">
+      <a href="{{ url_for('admin_page').path }}?tab=recurring">{{ _("Confirm recurring items in Admin") }}</a>
+    </p>
+  {% endif %}
+{% endif %}

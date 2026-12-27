@@ -1,0 +1,159 @@
+{% macro cadence_label(name) -%}
+  {%- if name == "biweekly" -%}
+    {{ _("Biweekly") }}
+  {%- elif name == "monthly" -%}
+    {{ _("Monthly") }}
+  {%- elif name == "quarterly" -%}
+    {{ _("Quarterly") }}
+  {%- elif name == "semiannual" -%}
+    {{ _("Semi-annual") }}
+  {%- else -%}
+    {{ _("Annual") }}
+  {%- endif -%}
+{%- endmacro %}
+{% macro spark(history) -%}
+  <svg class="spark"
+       viewBox="0 0 96 24"
+       role="img"
+       aria-label="{{ _('Amount history') }}">
+    <polyline points="{{ history|sparkline }}" fill="none" stroke="currentColor" />
+  </svg>
+{%- endmacro %}
+{% macro action_button(key, action, label, variant="secondary", include_note=false) -%}
+  <button type="button"
+          class="{{ variant }}"
+          hx-post="{{ url_for('budget_decision').path }}"
+          hx-vals='{{ {"key": key, "action": action}|tojson }}'
+          {% if include_note %}hx-include="closest .drift-box"{% endif %}
+          hx-target="#review-container"
+          hx-swap="innerHTML">{{ label }}</button>
+{%- endmacro %}
+{% macro review_table(items) %}
+  <div class="table-wrap">
+    <table class="budget-table">
+      <thead>
+        <tr>
+          <th>{{ _("Name") }}</th>
+          <th>{{ _("Category") }}</th>
+          <th>{{ _("Cadence") }}</th>
+          <th class="num">{{ _("Typical amount") }}</th>
+          <th>{{ _("History") }}</th>
+          <th>{{ _("Last seen") }}</th>
+          <th class="num">{{ _("Confidence") }}</th>
+          <th></th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for c in items %}
+          <tr>
+            <td>{{ c.name }}</td>
+            <td>{{ c.category }}</td>
+            <td class="nowrap">{{ cadence_label(c.cadence) }} ({{ c.occurrences }}×)</td>
+            <td class="num">{{ c.median_amount|cad }}</td>
+            <td>{{ spark(c.history) }}</td>
+            <td class="nowrap">{{ c.last_seen.isoformat() }}</td>
+            <td class="num">{{ (c.confidence * 100)|round|int }}%</td>
+            <td>
+              <div class="budget-actions">
+                {{ action_button(c.key, "confirm", _("Confirm"), "primary") }}
+                {{ action_button(c.key, "reject", _("Not recurring")) }}
+              </div>
+            </td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+{% endmacro %}
+{% if review_error %}
+  <p class="msg-err" role="alert">{{ review_error }}</p>
+{% endif %}
+{% if not has_data %}
+  <p class="section-note">{{ _("No data yet — upload a spreadsheet first.") }}</p>
+{% else %}
+  {% set confirmed = expenses + income %}
+  <h3 class="section-title">{{ _("Changes detected") }}</h3>
+  {% if drift_count %}
+    <div class="drift-list">
+      {% for i in confirmed %}
+        {% if i.drift_amount or i.drift_cadence %}
+          <div class="drift-box">
+            <strong>{{ _("Change detected") }}</strong>
+            <span class="drift-name">{{ i.name }}</span>
+            {% if i.category %}<span>({{ i.category }})</span>{% endif %}
+            {% if i.drift_amount %}
+              <span>{{ _("Latest payment %(latest)s vs baseline %(base)s.", latest=(i.latest_amount|cad), base=(i.baseline_amount|cad)) }}</span>
+            {% endif %}
+            {% if i.drift_cadence %}
+              <span>{{ _("Payment pattern changed from") }} {{ cadence_label(i.cadence) }} {{ _("to") }} {{ cadence_label(i.new_cadence) }}.</span>
+            {% endif %}
+            <input type="text"
+                   name="note"
+                   maxlength="300"
+                   placeholder="{{ _('Note (e.g. reassessment, new policy)') }}" />
+            <div class="budget-actions">
+              {{ action_button(i.key, "accept", _("Accept change"), "primary", true) }}
+              {{ action_button(i.key, "keep", _("Keep baseline")) }}
+            </div>
+          </div>
+        {% endif %}
+      {% endfor %}
+    </div>
+  {% else %}
+    <p class="section-note">{{ _("No changes detected.") }}</p>
+  {% endif %}
+  <h3 class="section-title">{{ _("To review — expenses") }}</h3>
+  {% if review_expenses %}
+    {{ review_table(review_expenses) }}
+  {% else %}
+    <p class="section-note">{{ _("No new candidates.") }}</p>
+  {% endif %}
+  <h3 class="section-title">{{ _("To review — income") }}</h3>
+  {% if review_income %}
+    {{ review_table(review_income) }}
+  {% else %}
+    <p class="section-note">{{ _("No new candidates.") }}</p>
+  {% endif %}
+  {% if lapsed %}
+    <h3 class="section-title">{{ _("No longer matching") }}</h3>
+    <p class="section-note">
+      {{ _("Confirmed items with no recent matching payment. Retire them if they are over; they return automatically if payments resume.") }}
+    </p>
+    <ul class="budget-list">
+      {% for s in lapsed %}
+        <li>
+          <span>{{ s.name }}{% if series_categories.get(s.key) %} ({{ series_categories[s.key] }}){% endif %}</span>
+          {{ action_button(s.key, "retire", _("Retire")) }}
+        </li>
+      {% endfor %}
+    </ul>
+  {% endif %}
+  <details class="dismissed">
+    <summary>{{ _("Confirmed series") }} ({{ confirmed|length }})</summary>
+    {% if confirmed %}
+      <ul class="budget-list">
+        {% for i in confirmed %}
+          <li>
+            <span>{{ i.name }}{% if i.category %} ({{ i.category }}){% endif %} — {{ cadence_label(i.cadence) }}, {{ i.baseline_amount|cad }}</span>
+            {{ action_button(i.key, "retire", _("Retire")) }}
+          </li>
+        {% endfor %}
+      </ul>
+    {% else %}
+      <p class="section-note">{{ _("Nothing confirmed yet.") }}</p>
+    {% endif %}
+  </details>
+  {% if dismissed %}
+    <details class="dismissed">
+      <summary>{{ _("Retired and rejected") }} ({{ dismissed|length }})</summary>
+      <ul class="budget-list">
+        {% for s in dismissed %}
+          <li>
+            <span>{{ s.name }}{% if series_categories.get(s.key) %} ({{ series_categories[s.key] }}){% endif %}</span>
+            {{ action_button(s.key, "restore", _("Restore")) }}
+          </li>
+        {% endfor %}
+      </ul>
+    </details>
+  {% endif %}
+{% endif %}
